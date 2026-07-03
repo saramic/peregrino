@@ -12,3 +12,6 @@ application.register("action-button", ActionButtonController);
 
 import JourneyController from "./journey_controller";
 application.register("journey", JourneyController);
+
+import DevLocationPickerController from "./dev_location_picker_controller";
+application.register("dev-location-picker", DevLocationPickerController);

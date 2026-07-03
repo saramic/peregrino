@@ -1,0 +1,79 @@
+<div data-controller="dev-location-picker">
+
+  <%# ── Banner ─ fixed top, shown when override is active ────────────────── %>
+  <div data-dev-location-picker-target="banner"
+       class="<%= 'hidden' unless override_active? %> fixed top-0 inset-x-0 z-50 flex items-center justify-between gap-3 bg-brand/95 backdrop-blur px-4 py-2 text-xs font-semibold text-canvas">
+    <span>
+      🔧 Dev override active —
+      <span data-dev-location-picker-target="bannerCoords" class="font-mono">
+        <%= override_active? ? "#{preview_lat.round(4)}, #{preview_lng.round(4)}" : "" %>
+      </span>
+    </span>
+    <button data-action="dev-location-picker#clearOverride"
+            class="rounded px-2 py-0.5 hover:bg-black/20 transition-colors">
+      clear ✕
+    </button>
+  </div>
+
+  <%# ── Badge ─ fixed bottom-right, always visible in dev ────────────────── %>
+  <button data-action="dev-location-picker#openShelf"
+          aria-label="Open dev location picker"
+          class="fixed bottom-4 right-4 z-40 flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-canvas shadow-lg ring-2 ring-brand/30 transition hover:brightness-110 active:scale-95">
+    📍 <span>DEV</span>
+  </button>
+
+  <%# ── Backdrop ───────────────────────────────────────────────────────────── %>
+  <div data-dev-location-picker-target="overlay"
+       data-action="click->dev-location-picker#closeShelf"
+       class="<%= shelf_open? ? '' : 'hidden' %> fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity">
+  </div>
+
+  <%# ── Shelf ─ slides in from right ─────────────────────────────────────── %>
+  <div data-dev-location-picker-target="shelf"
+       class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xs flex-col bg-raised shadow-2xl transition-transform duration-300 <%= shelf_open? ? 'translate-x-0' : 'translate-x-full' %>">
+
+    <%# Header %>
+    <div class="flex shrink-0 items-center justify-between border-b border-muted/20 px-4 py-3">
+      <h2 class="text-sm font-semibold text-prose">📍 Dev Location</h2>
+      <button data-action="dev-location-picker#closeShelf"
+              class="text-muted transition-colors hover:text-prose" aria-label="Close">
+        ✕
+      </button>
+    </div>
+
+    <%# Map %>
+    <div data-dev-location-picker-target="map"
+         class="h-64 w-full shrink-0 bg-canvas/60">
+    </div>
+
+    <%# Coords display %>
+    <div class="shrink-0 border-t border-muted/10 px-4 py-3">
+      <p class="mb-1 text-xs text-muted">Selected location</p>
+      <p data-dev-location-picker-target="coordsDisplay"
+         class="font-mono text-sm text-prose">
+        <%= override_active? ? "#{preview_lat.round(4)}, #{preview_lng.round(4)}" : "Click map to pick" %>
+      </p>
+    </div>
+
+    <%# Actions %>
+    <div class="shrink-0 flex gap-2 border-t border-muted/10 px-4 py-3">
+      <button data-action="dev-location-picker#useLocation"
+              data-dev-location-picker-target="useButton"
+              class="flex-1 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-canvas transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+        Use this location
+      </button>
+      <button data-action="dev-location-picker#clearOverride"
+              class="rounded-lg border border-muted/30 px-3 py-2 text-sm text-muted transition hover:border-muted/60 hover:text-prose">
+        Clear
+      </button>
+    </div>
+
+    <%# Active indicator %>
+    <div data-dev-location-picker-target="activeIndicator"
+         class="<%= 'hidden' unless override_active? %> mx-4 mb-4 rounded-lg border border-brand/30 bg-brand/10 px-3 py-2 text-xs text-brand">
+      Override active — GPS will return pinned location on next Start
+    </div>
+
+  </div>
+
+</div>
