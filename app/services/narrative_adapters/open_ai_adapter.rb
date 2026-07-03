@@ -32,18 +32,7 @@ module NarrativeAdapters
     end
 
     def call
-      # Fetch all three POI sources in parallel to minimise latency.
-      wiki_thread    = Thread.new { nearby_wiki_pois }
-      overpass_thread = Thread.new { nearby_osm_pois }
-      llm_thread     = Thread.new { discover_pois_via_llm }
-      wiki_pois      = wiki_thread.value
-      osm_pois       = overpass_thread.value
-      llm_pois       = llm_thread.value
-
-      Rails.logger.debug { "[OpenAiAdapter] wiki_pois:     #{wiki_pois.map { |p| p['title'] }.inspect}" }
-      Rails.logger.debug { "[OpenAiAdapter] osm_pois:      #{osm_pois.map { |p| p[:name] }.inspect}" }
-      Rails.logger.debug { "[OpenAiAdapter] llm_pois:      #{llm_pois.inspect}" }
-
+      wiki_pois, osm_pois, llm_pois = fetch_pois
       result = openai_narrative(build_prompt(wiki_pois, osm_pois, llm_pois))
       return nil unless result
       {
@@ -54,6 +43,25 @@ module NarrativeAdapters
     end
 
     private
+
+    def fetch_pois
+      # Skip POI lookups when continuing a topic — we haven't moved and the
+      # previous narrative already carries the location context.
+      return [ [], [], [] ] if @previous_narrative.present?
+
+      wiki_thread     = Thread.new { nearby_wiki_pois }
+      overpass_thread = Thread.new { nearby_osm_pois }
+      llm_thread      = Thread.new { discover_pois_via_llm }
+      wiki_pois       = wiki_thread.value
+      osm_pois        = overpass_thread.value
+      llm_pois        = llm_thread.value
+
+      Rails.logger.debug { "[OpenAiAdapter] wiki_pois: #{wiki_pois.map { |p| p['title'] }.inspect}" }
+      Rails.logger.debug { "[OpenAiAdapter] osm_pois:  #{osm_pois.map { |p| p[:name] }.inspect}" }
+      Rails.logger.debug { "[OpenAiAdapter] llm_pois:  #{llm_pois.inspect}" }
+
+      [ wiki_pois, osm_pois, llm_pois ]
+    end
 
     def nearby_wiki_pois
       params = URI.encode_www_form(
@@ -317,14 +325,19 @@ module NarrativeAdapters
         read_timeout: READ_TIMEOUT_OPENAI
       ) { |h| h.request(req) }
 
-      return nil unless res.is_a?(Net::HTTPSuccess)
+      unless res.is_a?(Net::HTTPSuccess)
+        Rails.logger.error { "[OpenAiAdapter] HTTP #{res.code}: #{res.body.truncate(200)}" }
+        return nil
+      end
       data    = JSON.parse(res.body)
       content = data.dig("choices", 0, "message", "content")
       return nil unless content
       JSON.parse(content)
     rescue KeyError
+      Rails.logger.error { "[OpenAiAdapter] OPENAI_API_KEY is not set" }
       raise "OPENAI_API_KEY is not set"
-    rescue
+    rescue => e
+      Rails.logger.error { "[OpenAiAdapter] #{e.class}: #{e.message}" }
       nil
     end
 
