@@ -9,9 +9,9 @@ module NarrativeHelpers
     allow(LocalityService).to receive(:call).and_return(nil)
   end
 
-  def stub_narrative(place:, summary:)
+  def stub_narrative(place:, summary:, next_topics: [])
     stub_locality(place:)
-    allow(NarrativeService).to receive(:call).and_return({ place:, summary: })
+    allow(NarrativeService).to receive(:call).and_return({ place:, summary:, next_topics: })
   end
 
   def stub_narrative_unavailable

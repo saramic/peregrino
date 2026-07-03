@@ -31,6 +31,7 @@ export default class extends Controller {
   #lat = null;
   #lng = null;
   #place = null;
+  #lastNarrative = null;
 
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
@@ -109,6 +110,7 @@ export default class extends Controller {
     this.audioStepTarget.classList.add("opacity-40");
     this.#setStatus(this.audioIconTarget, "pending");
 
+    this.#lastNarrative = null;
     this.startControlsTarget.classList.remove("hidden");
     this.audioControlsTarget.classList.add("hidden");
     this.narrativeTextTarget.classList.add("hidden");
@@ -139,7 +141,13 @@ export default class extends Controller {
     this.startControlsTarget.classList.add("hidden");
     this.audioControlsTarget.classList.remove("hidden");
 
-    this.#fetchNarrative(this.#lat, this.#lng, this.#place, topic);
+    this.#fetchNarrative(
+      this.#lat,
+      this.#lng,
+      this.#place,
+      topic,
+      this.#lastNarrative,
+    );
   }
 
   async #tryIpGeolocation() {
@@ -202,14 +210,24 @@ export default class extends Controller {
     }
   }
 
-  async #fetchNarrative(lat, lng, place, topic = null) {
+  async #fetchNarrative(
+    lat,
+    lng,
+    place,
+    topic = null,
+    previousNarrative = null,
+  ) {
     try {
       const params = new URLSearchParams({ lat, lng });
       if (place) params.set("place", place);
       if (topic) params.set("topic", topic);
+      if (previousNarrative)
+        params.set("previous_narrative", previousNarrative);
       const res = await this.#timedFetch(`/journey/narrate?${params}`, 30000);
       if (!res.ok) {
-        this.#showNarrativeFallback("Couldn't fetch a story for this location. Try Re-locate as you move.");
+        this.#showNarrativeFallback(
+          "Couldn't fetch a story for this location. Try Re-locate as you move.",
+        );
         return;
       }
       const data = await res.json();
@@ -219,9 +237,12 @@ export default class extends Controller {
       this.#setStatus(this.audioIconTarget, "active");
 
       if (data.summary) {
+        this.#lastNarrative = data.summary;
         this.#speak(data.summary);
       } else {
-        this.#showNarrativeFallback(`No story found near ${data.place || "your location"} — try a topic or keep moving.`);
+        this.#showNarrativeFallback(
+          `No story found near ${data.place || "your location"} — try a topic or keep moving.`,
+        );
       }
       this.#renderTopicButtons(data.next_topics || []);
     } catch {

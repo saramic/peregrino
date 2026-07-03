@@ -4,33 +4,47 @@ require "net/http"
 
 module NarrativeAdapters
   class OpenAiAdapter
-    OPENAI_URL    = URI("https://api.openai.com/v1/chat/completions")
-    GEOSEARCH_URL = "https://en.wikipedia.org/w/api.php"
-    USER_AGENT    = "Peregrino/0.1 (github.com/saramic/peregrino)"
-    MODEL         = "gpt-4o-mini"
-    POI_RADIUS_M  = 10_000
-    POI_LIMIT     = 10
+    OPENAI_URL        = URI("https://api.openai.com/v1/chat/completions")
+    GEOSEARCH_URL     = "https://en.wikipedia.org/w/api.php"
+    OVERPASS_URL      = URI("https://overpass-api.de/api/interpreter")
+    USER_AGENT        = "Peregrino/0.1 (github.com/saramic/peregrino)"
+    MODEL             = "gpt-4o-mini"
+    WIKI_RADIUS_M     = 10_000
+    WIKI_LIMIT        = 10
+    OVERPASS_RADIUS_M = 1_500
 
     OPEN_TIMEOUT_OPENAI = 5
     READ_TIMEOUT_OPENAI = 25
     OPEN_TIMEOUT_GEO    = 3
     READ_TIMEOUT_GEO    = 8
 
-    def self.call(lat:, lng:, place:, address: {}, topic: nil)
-      new(lat:, lng:, place:, address:, topic:).call
+    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil)
+      new(lat:, lng:, place:, address:, topic:, previous_narrative:).call
     end
 
-    def initialize(lat:, lng:, place:, address: {}, topic: nil)
-      @lat     = lat
-      @lng     = lng
-      @place   = place
-      @address = address || {}
-      @topic   = topic
+    def initialize(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil)
+      @lat                = lat
+      @lng                = lng
+      @place              = place
+      @address            = address || {}
+      @topic              = topic
+      @previous_narrative = previous_narrative
     end
 
     def call
-      pois   = nearby_pois
-      result = openai_narrative(build_prompt(pois))
+      # Fetch all three POI sources in parallel to minimise latency.
+      wiki_thread    = Thread.new { nearby_wiki_pois }
+      overpass_thread = Thread.new { nearby_osm_pois }
+      llm_thread     = Thread.new { discover_pois_via_llm }
+      wiki_pois      = wiki_thread.value
+      osm_pois       = overpass_thread.value
+      llm_pois       = llm_thread.value
+
+      Rails.logger.debug { "[OpenAiAdapter] wiki_pois:     #{wiki_pois.map { |p| p['title'] }.inspect}" }
+      Rails.logger.debug { "[OpenAiAdapter] osm_pois:      #{osm_pois.map { |p| p[:name] }.inspect}" }
+      Rails.logger.debug { "[OpenAiAdapter] llm_pois:      #{llm_pois.inspect}" }
+
+      result = openai_narrative(build_prompt(wiki_pois, osm_pois, llm_pois))
       return nil unless result
       {
         place:       @place,
@@ -41,13 +55,13 @@ module NarrativeAdapters
 
     private
 
-    def nearby_pois
+    def nearby_wiki_pois
       params = URI.encode_www_form(
         action:   "query",
         list:     "geosearch",
         gscoord:  "#{@lat}|#{@lng}",
-        gsradius: POI_RADIUS_M,
-        gslimit:  POI_LIMIT,
+        gsradius: WIKI_RADIUS_M,
+        gslimit:  WIKI_LIMIT,
         format:   "json"
       )
       data = fetch_json(URI("#{GEOSEARCH_URL}?#{params}"))
@@ -56,38 +70,139 @@ module NarrativeAdapters
       []
     end
 
-    def build_prompt(pois)
+    def nearby_osm_pois
+      query = <<~OVERPASS
+        [out:json][timeout:7];
+        (
+          node(around:#{OVERPASS_RADIUS_M},#{@lat},#{@lng})[tourism~"attraction|museum|viewpoint|artwork|gallery|memorial"];
+          node(around:#{OVERPASS_RADIUS_M},#{@lat},#{@lng})[historic];
+          node(around:#{OVERPASS_RADIUS_M},#{@lat},#{@lng})[natural~"peak|cave_entrance|waterfall|spring|beach|cliff"];
+          node(around:#{OVERPASS_RADIUS_M},#{@lat},#{@lng})[leisure~"park|garden|nature_reserve"];
+          way(around:#{OVERPASS_RADIUS_M},#{@lat},#{@lng})[tourism~"attraction|museum|viewpoint|gallery|memorial"];
+          way(around:#{OVERPASS_RADIUS_M},#{@lat},#{@lng})[historic];
+          way(around:#{OVERPASS_RADIUS_M},#{@lat},#{@lng})[leisure~"park|garden|nature_reserve"];
+        );
+        out center tags 20;
+      OVERPASS
+
+      req = Net::HTTP::Post.new(OVERPASS_URL)
+      req["User-Agent"]   = USER_AGENT
+      req["Content-Type"] = "application/x-www-form-urlencoded"
+      req.body = URI.encode_www_form(data: query)
+
+      res = Net::HTTP.start(OVERPASS_URL.host, OVERPASS_URL.port,
+        use_ssl: true,
+        open_timeout: OPEN_TIMEOUT_GEO,
+        read_timeout: READ_TIMEOUT_GEO
+      ) { |h| h.request(req) }
+
+      return [] unless res.is_a?(Net::HTTPSuccess)
+
+      (JSON.parse(res.body)["elements"] || []).filter_map do |el|
+        tags = el["tags"] || {}
+        name = tags["name"] || tags["name:en"]
+        next unless name.present?
+        type_key = %w[tourism historic natural leisure].find { |k| tags[k] }
+        { name:, type: type_key ? tags[type_key] : nil }
+      end.uniq { |p| p[:name] }.first(15)
+    rescue
+      []
+    end
+
+    def discover_pois_via_llm
       addr     = @address
       region   = [ addr["suburb"], addr["city"], addr["town"],
                    addr["state"], addr["country"] ].compact.uniq.reject(&:blank?).join(", ")
       location = [ @place, region ].reject(&:blank?).join(", ")
 
-      poi_lines = pois.first(8).map do |p|
+      prompt = <<~PROMPT
+        List up to 10 specific points of interest within approximately 2 kilometres
+        of coordinates #{@lat}, #{@lng} (#{location}).
+
+        Include named landmarks, historic buildings, notable streets, parks,
+        monuments, galleries, museums, or natural features you know about.
+
+        Be specific — name actual places, not generic descriptions.
+        If uncertain about a specific place, omit it.
+
+        Respond with JSON only:
+        {"pois": ["place name 1", "place name 2", ...]}
+      PROMPT
+
+      body = JSON.generate(
+        model: MODEL,
+        messages: [ { role: "user", content: prompt } ],
+        response_format: { type: "json_object" },
+        max_tokens: 200,
+        temperature: 0.3
+      )
+
+      req = Net::HTTP::Post.new(OPENAI_URL)
+      req["Authorization"] = "Bearer #{ENV.fetch('OPENAI_API_KEY')}"
+      req["Content-Type"]  = "application/json"
+      req["User-Agent"]    = USER_AGENT
+      req.body = body
+
+      res = Net::HTTP.start(OPENAI_URL.host, OPENAI_URL.port,
+        use_ssl: true,
+        open_timeout: OPEN_TIMEOUT_OPENAI,
+        read_timeout: 10
+      ) { |h| h.request(req) }
+
+      return [] unless res.is_a?(Net::HTTPSuccess)
+      content = JSON.parse(res.body).dig("choices", 0, "message", "content")
+      return [] unless content
+      JSON.parse(content)["pois"] || []
+    rescue
+      []
+    end
+
+    def build_prompt(wiki_pois, osm_pois, llm_pois = [])
+      addr     = @address
+      region   = [ addr["suburb"], addr["city"], addr["town"],
+                   addr["state"], addr["country"] ].compact.uniq.reject(&:blank?).join(", ")
+      location = [ @place, region ].reject(&:blank?).join(", ")
+
+      wiki_lines = wiki_pois.map do |p|
         dist_km = (p["dist"] / 1000.0).round(1)
-        "- #{p['title']} (#{dist_km} km away)"
+        "- #{p['title']} (#{dist_km} km)"
       end
-      poi_section = if poi_lines.any?
-        <<~POIS
-          Nearby places and landmarks (from Wikipedia geosearch):
 
-          #{poi_lines.join("\n")}
+      osm_lines = osm_pois.map do |p|
+        p[:type] ? "- #{p[:name]} (#{p[:type]})" : "- #{p[:name]}"
+      end
 
-        POIS
+      llm_lines = llm_pois.map { |name| "- #{name}" }
+
+      poi_section = if wiki_lines.any? || osm_lines.any? || llm_lines.any?
+        parts = []
+        parts << "Named landmarks nearby:\n#{wiki_lines.join("\n")}" if wiki_lines.any?
+        parts << "Points of interest within #{OVERPASS_RADIUS_M}m:\n#{osm_lines.join("\n")}" if osm_lines.any?
+        parts << "Known places of interest:\n#{llm_lines.join("\n")}" if llm_lines.any?
+        parts.join("\n\n")
       else
-        <<~POIS
-          No nearby Wikipedia articles were found automatically.
-          Draw on your own knowledge of this location — local history, geography,
-          indigenous significance, industry, notable events or people connected
-          with the area.
-
-        POIS
+        "Draw on your own knowledge of this location — history, geography, " \
+        "indigenous significance, industry, notable events or people."
       end
 
-      topic_instruction = @topic.present? ? <<~TOPIC.strip : nil
-        The traveller has specifically asked to hear about: "#{@topic}".
-        Focus this narration on that topic. If the topic relates to one of the
-        nearby landmarks, centre the story there.
-      TOPIC
+      topic_instruction = if @topic.present? && @previous_narrative.present?
+        <<~TOPIC.strip
+          You have just told the traveller:
+
+          "#{@previous_narrative}"
+
+          They have now asked to hear more about: "#{@topic}".
+          Continue naturally from where you left off. Reference the previous
+          story only if it connects to this topic. Take the narrative further —
+          do not repeat what was already said.
+        TOPIC
+      elsif @topic.present?
+        <<~TOPIC.strip
+          The traveller has asked to hear about: "#{@topic}".
+          Focus this narration on that topic. If it relates to a nearby
+          landmark, centre the story there.
+        TOPIC
+      end
 
       <<~PROMPT
         You are an exceptional audio tour guide accompanying someone on a road
@@ -98,6 +213,7 @@ module NarrativeAdapters
         #{location}
 
         #{poi_section}
+
         #{topic_instruction}
         Your job is not simply to describe the current location. Your job is to
         make the journey fascinating.
@@ -140,7 +256,7 @@ module NarrativeAdapters
         Do not use markdown.
         Do not use bullet points.
         Do not use headings.
-        Do not mention Wikipedia.
+        Do not mention Wikipedia or OpenStreetMap.
         Do not mention "according to sources".
         Do not invent facts.
         If uncertain, simply leave something out.
