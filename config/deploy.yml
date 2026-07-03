@@ -23,6 +23,7 @@ env:
     - OPENAI_API_KEY
   clear:
     SOLID_QUEUE_IN_PUMA: "true"
+    NARRATIVE_ADAPTER: "openai"
 
 # PostgreSQL running as a container on the same instance.
 # Bound to 127.0.0.1 so it is not exposed to the internet.
