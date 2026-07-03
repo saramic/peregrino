@@ -208,14 +208,21 @@ export default class extends Controller {
       if (place) params.set("place", place);
       if (topic) params.set("topic", topic);
       const res = await this.#timedFetch(`/journey/narrate?${params}`, 30000);
-      if (!res.ok) return;
+      if (!res.ok) {
+        this.#showNarrativeFallback("Couldn't fetch a story for this location. Try Re-locate as you move.");
+        return;
+      }
       const data = await res.json();
 
       this.#setStatus(this.dataIconTarget, "done");
       this.audioStepTarget.classList.remove("opacity-40");
       this.#setStatus(this.audioIconTarget, "active");
 
-      if (data.summary) this.#speak(data.summary);
+      if (data.summary) {
+        this.#speak(data.summary);
+      } else {
+        this.#showNarrativeFallback(`No story found near ${data.place || "your location"} — try a topic or keep moving.`);
+      }
       this.#renderTopicButtons(data.next_topics || []);
     } catch {
       // narrate timed out or failed — leave data step, user can restart
@@ -247,6 +254,14 @@ export default class extends Controller {
     } catch {
       // SpeechSynthesis unavailable in this environment
     }
+  }
+
+  #showNarrativeFallback(message) {
+    this.startControlsTarget.classList.add("hidden");
+    this.audioControlsTarget.classList.remove("hidden");
+    this.narrativeTextTarget.textContent = message;
+    this.narrativeTextTarget.classList.remove("hidden");
+    this.#setStatus(this.audioIconTarget, "done");
   }
 
   #renderTopicButtons(topics) {
