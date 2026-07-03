@@ -133,6 +133,28 @@
   <%# Tagline %>
   <p class="text-muted text-xs tracking-[0.25em] uppercase -mt-1">Every road is a pilgrimage</p>
 
+  <%# Output mode toggle — vocal / text %>
+  <button data-journey-target="outputToggle"
+          data-action="journey#toggleOutputMode"
+          data-mode="vocal"
+          title="Switch output mode"
+          class="group mt-1 inline-flex items-center gap-1.5 rounded-full border border-muted/30 px-3 py-1 text-xs text-muted/70 transition-colors hover:border-brand hover:text-brand">
+    <%# Speaker icon shown in vocal mode %>
+    <svg class="w-3 h-3 hidden group-data-[mode=vocal]:block" viewBox="0 0 14 14" fill="none"
+         stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M2 5h3l3-2.5v9L5 9H2z" stroke-linejoin="round"/>
+      <path d="M9 5a2.5 2.5 0 0 1 0 4" stroke-linecap="round"/>
+    </svg>
+    <%# Lines icon shown in text mode %>
+    <svg class="w-3 h-3 hidden group-data-[mode=text]:block" viewBox="0 0 14 14" fill="none"
+         stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="11" height="11" rx="1.5"/>
+      <path d="M3.5 4.5h7M3.5 7h7M3.5 9.5h4.5" stroke-linecap="round"/>
+    </svg>
+    <span class="hidden group-data-[mode=vocal]:inline">Vocal</span>
+    <span class="hidden group-data-[mode=text]:inline">Text</span>
+  </button>
+
   <%# CTA %>
   <div data-journey-target="startControls" data-testid="start-button"
        class="<%= 'hidden ' if start_controls_hidden? %>mt-2">
@@ -295,4 +317,15 @@
     </li>
 
   </ol>
+
+  <%# Narrative text — shown in text mode instead of speech %>
+  <div data-journey-target="narrativeText"
+       class="hidden mt-4 w-full max-w-xs rounded-lg border border-muted/20 px-4 py-3 text-sm text-prose leading-relaxed">
+  </div>
+
+  <%# Next topic suggestion chips — rendered by JS after each narration %>
+  <div data-journey-target="nextTopicsContainer"
+       class="hidden mt-3 w-full max-w-xs flex flex-wrap gap-2">
+  </div>
+
 </div>

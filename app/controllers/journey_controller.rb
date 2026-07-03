@@ -27,10 +27,11 @@ class JourneyController < ApplicationController
   end
 
   def narrate
-    lat = params.require(:lat).to_f
-    lng = params.require(:lng).to_f
-    place   = params[:place].presence
-    result  = NarrativeService.call(lat:, lng:, place:)
+    lat   = params.require(:lat).to_f
+    lng   = params.require(:lng).to_f
+    place = params[:place].presence
+    topic = params[:topic].presence
+    result = NarrativeService.call(lat:, lng:, place:, topic:)
     if result
       render json: result
     else

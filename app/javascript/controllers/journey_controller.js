@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
 
 const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
+const OUTPUT_MODE_KEY = "peregrino:outputMode";
 
 export default class extends Controller {
   static targets = [
@@ -20,9 +21,37 @@ export default class extends Controller {
     "pauseIcon",
     "playIcon",
     "pauseLabel",
+    "outputToggle",
+    "narrativeText",
+    "nextTopicsContainer",
   ];
 
   #paused = false;
+  #textMode = false;
+  #lat = null;
+  #lng = null;
+  #place = null;
+
+  connect() {
+    this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
+    this.#syncOutputToggle();
+  }
+
+  toggleOutputMode() {
+    this.#textMode = !this.#textMode;
+    localStorage.setItem(OUTPUT_MODE_KEY, this.#textMode ? "text" : "vocal");
+    this.#syncOutputToggle();
+
+    const pending = this.element.dataset.pendingNarrative;
+    if (this.#textMode && pending) {
+      window.speechSynthesis?.cancel();
+      this.narrativeTextTarget.textContent = pending;
+      this.narrativeTextTarget.classList.remove("hidden");
+      this.#setStatus(this.audioIconTarget, "done");
+    } else if (!this.#textMode) {
+      this.narrativeTextTarget.classList.add("hidden");
+    }
+  }
 
   locateUser() {
     this.stepsTarget.classList.remove("hidden");
@@ -62,24 +91,6 @@ export default class extends Controller {
     window.location.reload();
   }
 
-  async #tryIpGeolocation() {
-    try {
-      const res = await this.#timedFetch("/journey/locate", 5000);
-      const data = await res.json();
-      if (data.lat && data.lng) {
-        this.#show(data.lat, data.lng, "IP");
-      } else {
-        this.#fallback();
-      }
-    } catch {
-      this.#fallback();
-    }
-  }
-
-  #fallback() {
-    this.#show(MELBOURNE.lat, MELBOURNE.lng, "Melbourne default");
-  }
-
   requestLocation() {
     window.speechSynthesis?.cancel();
     window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
@@ -100,6 +111,8 @@ export default class extends Controller {
 
     this.startControlsTarget.classList.remove("hidden");
     this.audioControlsTarget.classList.add("hidden");
+    this.narrativeTextTarget.classList.add("hidden");
+    this.#clearTopicButtons();
 
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
@@ -112,7 +125,45 @@ export default class extends Controller {
     }
   }
 
+  selectTopic(event) {
+    const topic = event.currentTarget.dataset.topic;
+    this.#clearTopicButtons();
+    this.narrativeTextTarget.classList.add("hidden");
+
+    this.audioStepTarget.classList.add("opacity-40");
+    this.#setStatus(this.audioIconTarget, "pending");
+
+    this.dataStepTarget.classList.remove("opacity-40");
+    this.#setStatus(this.dataIconTarget, "active");
+
+    this.startControlsTarget.classList.add("hidden");
+    this.audioControlsTarget.classList.remove("hidden");
+
+    this.#fetchNarrative(this.#lat, this.#lng, this.#place, topic);
+  }
+
+  async #tryIpGeolocation() {
+    try {
+      const res = await this.#timedFetch("/journey/locate", 5000);
+      const data = await res.json();
+      if (data.lat && data.lng) {
+        this.#show(data.lat, data.lng, "IP");
+      } else {
+        this.#fallback();
+      }
+    } catch {
+      this.#fallback();
+    }
+  }
+
+  #fallback() {
+    this.#show(MELBOURNE.lat, MELBOURNE.lng, "Melbourne default");
+  }
+
   #show(lat, lng, source) {
+    this.#lat = lat;
+    this.#lng = lng;
+
     this.#setStatus(this.locationIconTarget, "done");
     this.locationDetailTarget.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}  ·  ${source}`;
     this.locationDetailTarget.classList.remove("hidden");
@@ -134,6 +185,7 @@ export default class extends Controller {
       const data = await res.json();
       if (!data.place) throw new Error("no place");
 
+      this.#place = data.place;
       this.#setStatus(this.topicIconTarget, "done");
       this.topicDetailTarget.textContent = data.place;
       this.topicDetailTarget.classList.remove("hidden");
@@ -150,20 +202,21 @@ export default class extends Controller {
     }
   }
 
-  async #fetchNarrative(lat, lng, place) {
+  async #fetchNarrative(lat, lng, place, topic = null) {
     try {
       const params = new URLSearchParams({ lat, lng });
       if (place) params.set("place", place);
-      const res = await this.#timedFetch(`/journey/narrate?${params}`, 12000);
+      if (topic) params.set("topic", topic);
+      const res = await this.#timedFetch(`/journey/narrate?${params}`, 30000);
       if (!res.ok) return;
       const data = await res.json();
 
       this.#setStatus(this.dataIconTarget, "done");
-
       this.audioStepTarget.classList.remove("opacity-40");
       this.#setStatus(this.audioIconTarget, "active");
 
       if (data.summary) this.#speak(data.summary);
+      this.#renderTopicButtons(data.next_topics || []);
     } catch {
       // narrate timed out or failed — leave data step, user can restart
     }
@@ -179,12 +232,50 @@ export default class extends Controller {
     this.element.dataset.pendingNarrative = text;
     this.startControlsTarget.classList.add("hidden");
     this.audioControlsTarget.classList.remove("hidden");
+
+    if (this.#textMode) {
+      this.narrativeTextTarget.textContent = text;
+      this.narrativeTextTarget.classList.remove("hidden");
+      this.#setStatus(this.audioIconTarget, "done");
+      return;
+    }
+
     try {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.onend = () => this.#setStatus(this.audioIconTarget, "done");
       window.speechSynthesis.speak(utterance);
     } catch {
       // SpeechSynthesis unavailable in this environment
+    }
+  }
+
+  #renderTopicButtons(topics) {
+    const container = this.nextTopicsContainerTarget;
+    container.innerHTML = "";
+    if (!topics.length) {
+      container.classList.add("hidden");
+      return;
+    }
+    topics.forEach((topic) => {
+      const btn = document.createElement("button");
+      btn.textContent = topic;
+      btn.dataset.topic = topic;
+      btn.dataset.action = "journey#selectTopic";
+      btn.className =
+        "rounded-full border border-muted/40 px-3 py-1 text-xs text-muted transition-colors hover:border-brand hover:text-brand";
+      container.appendChild(btn);
+    });
+    container.classList.remove("hidden");
+  }
+
+  #clearTopicButtons() {
+    this.nextTopicsContainerTarget.innerHTML = "";
+    this.nextTopicsContainerTarget.classList.add("hidden");
+  }
+
+  #syncOutputToggle() {
+    if (this.hasOutputToggleTarget) {
+      this.outputToggleTarget.dataset.mode = this.#textMode ? "text" : "vocal";
     }
   }
 

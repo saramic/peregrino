@@ -22,6 +22,9 @@ class LocalityService
     return nil unless data
 
     addr = data["address"] || {}
+    # Prefer named places over administrative areas; never use road names.
+    # data["name"] from Nominatim is often the nearest road in rural areas —
+    # falling back to county/state gives far better Wikipedia/LLM results.
     place = addr["city"]          ||
             addr["town"]          ||
             addr["village"]       ||
@@ -30,7 +33,8 @@ class LocalityService
             addr["suburb"]        ||
             addr["municipality"]  ||
             addr["county"]        ||
-            data["name"].presence
+            addr["state_district"]||
+            addr["state"]
     return nil unless place
 
     { place:, address: addr }
