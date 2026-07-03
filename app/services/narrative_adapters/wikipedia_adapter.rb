@@ -9,7 +9,7 @@ module NarrativeAdapters
     OPEN_TIMEOUT   = 3
     READ_TIMEOUT   = 8
 
-    def self.call(lat:, lng:, place:, address: {}, topic: nil)
+    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil)
       new(lat:, lng:, place:, address:).call
     end
 
