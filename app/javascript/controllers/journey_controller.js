@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus";
 
 const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
 const OUTPUT_MODE_KEY = "peregrino:outputMode";
+const PREFERRED_VOICE_NAMES = ["Catherine", "Google English (Australia)"];
 
 export default class extends Controller {
   static targets = [
@@ -32,10 +33,23 @@ export default class extends Controller {
   #lng = null;
   #place = null;
   #lastNarrative = null;
+  #voices = [];
 
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
     this.#syncOutputToggle();
+    this.#loadVoices();
+  }
+
+  #loadVoices() {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    // Safari loads voices asynchronously — getVoices() returns [] until
+    // voiceschanged fires, so cache the list once it's ready.
+    this.#voices = synth.getVoices();
+    synth.addEventListener?.("voiceschanged", () => {
+      this.#voices = synth.getVoices();
+    });
   }
 
   toggleOutputMode() {
@@ -270,11 +284,26 @@ export default class extends Controller {
 
     try {
       const utterance = new SpeechSynthesisUtterance(text);
+      const voice = this.#pickVoice();
+      if (voice) utterance.voice = voice;
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
       utterance.onend = () => this.#setStatus(this.audioIconTarget, "done");
       window.speechSynthesis.speak(utterance);
     } catch {
       // SpeechSynthesis unavailable in this environment
     }
+  }
+
+  #pickVoice() {
+    const live = window.speechSynthesis.getVoices();
+    const voices = live.length ? live : this.#voices;
+    return (
+      PREFERRED_VOICE_NAMES.map((name) => voices.find((v) => v.name === name)).find(Boolean) ??
+      voices.find((v) => v.lang === "en-AU") ??
+      null
+    );
   }
 
   #showNarrativeFallback(message) {
