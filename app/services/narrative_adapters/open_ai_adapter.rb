@@ -66,7 +66,22 @@ module NarrativeAdapters
         dist_km = (p["dist"] / 1000.0).round(1)
         "- #{p['title']} (#{dist_km} km away)"
       end
-      poi_text = poi_lines.any? ? poi_lines.join("\n") : "No Wikipedia articles found nearby."
+      poi_section = if poi_lines.any?
+        <<~POIS
+          Nearby places and landmarks (from Wikipedia geosearch):
+
+          #{poi_lines.join("\n")}
+
+        POIS
+      else
+        <<~POIS
+          No nearby Wikipedia articles were found automatically.
+          Draw on your own knowledge of this location — local history, geography,
+          indigenous significance, industry, notable events or people connected
+          with the area.
+
+        POIS
+      end
 
       topic_instruction = @topic.present? ? <<~TOPIC.strip : nil
         The traveller has specifically asked to hear about: "#{@topic}".
@@ -82,10 +97,7 @@ module NarrativeAdapters
 
         #{location}
 
-        Nearby places and landmarks (from Wikipedia geosearch):
-
-        #{poi_text}
-
+        #{poi_section}
         #{topic_instruction}
         Your job is not simply to describe the current location. Your job is to
         make the journey fascinating.
