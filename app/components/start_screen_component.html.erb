@@ -155,25 +155,43 @@
     <span class="hidden group-data-[mode=text]:inline">Text</span>
   </button>
 
-  <%# Interest picker — optional, pick up to 3 to tailor the narrative. %>
-  <div data-journey-target="interestButtons" class="mt-2 flex flex-wrap justify-center gap-2 max-w-xs">
-    <% {
-         "R" => "Nature & Engineering",
-         "I" => "Science & Discovery",
-         "A" => "Art & Design",
-         "S" => "People & Culture",
-         "E" => "Industry & Enterprise",
-         "C" => "Heritage & Preservation"
-       }.each do |code, label| %>
-      <button data-action="journey#toggleInterest" data-interest="<%= code %>"
-              data-selected="false" data-disabled="false"
-              class="rounded-full border border-muted/30 px-3 py-1 text-xs text-muted/70 transition-colors
-                     hover:border-brand hover:text-brand
-                     data-[selected=true]:border-brand data-[selected=true]:text-brand data-[selected=true]:bg-brand/10
-                     data-[disabled=true]:opacity-40 data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed">
-        <%= label %>
+  <%# Interest shelf trigger — optional, pick up to 3 to tailor the narrative. %>
+  <button data-action="journey#openInterestShelf"
+          data-testid="interest-shelf-trigger"
+          class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-muted/30 px-3 py-1 text-xs text-muted/70 transition-colors hover:border-brand hover:text-brand">
+    🎯 Tailor my journey
+  </button>
+
+  <%# Backdrop %>
+  <div data-journey-target="interestOverlay"
+       data-action="click->journey#closeInterestShelf"
+       class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity">
+  </div>
+
+  <%# Shelf — slides in from the right, same idiom as the dev location picker %>
+  <div data-journey-target="interestShelf"
+       class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xs flex-col bg-raised shadow-2xl transition-transform duration-300 translate-x-full">
+
+    <div class="flex shrink-0 items-center justify-between border-b border-muted/20 px-4 py-3">
+      <h2 class="text-sm font-semibold text-prose">Tailor your journey</h2>
+      <button data-action="journey#closeInterestShelf"
+              class="text-muted transition-colors hover:text-prose" aria-label="Close">
+        ✕
       </button>
-    <% end %>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-4 py-6">
+      <p class="mb-4 text-center text-xs text-muted">Pick up to 3 things you'd like the story to lean into.</p>
+      <%= render InterestPickerComponent.new %>
+    </div>
+
+    <div class="shrink-0 border-t border-muted/10 px-4 py-3">
+      <button data-action="journey#closeInterestShelf"
+              data-testid="interest-shelf-done"
+              class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-canvas transition hover:brightness-110">
+        Done
+      </button>
+    </div>
   </div>
 
   <%# CTA %>

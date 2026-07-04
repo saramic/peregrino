@@ -1,0 +1,29 @@
+<svg data-journey-target="interestButtons" viewBox="0 0 340 340" class="w-72 mx-auto" role="group" aria-label="Traveller interests">
+  <% wedges.each do |wedge| %>
+    <path d="<%= wedge[:path_d] %>"
+          fill="<%= wedge[:color] %>"
+          data-interest="<%= wedge[:code] %>"
+          data-selected="<%= selected?(wedge[:code]) %>"
+          data-disabled="<%= disabled?(wedge[:code]) %>"
+          data-action="click->journey#toggleInterest keydown.enter->journey#toggleInterest keydown.space->journey#toggleInterest:prevent"
+          role="button" tabindex="0"
+          aria-pressed="<%= selected?(wedge[:code]) %>"
+          aria-label="<%= wedge[:aria_label] %>"
+          stroke-width="1"
+          style="--wedge-tx: <%= wedge[:explode_tx] %>px; --wedge-ty: <%= wedge[:explode_ty] %>px;"
+          class="cursor-pointer opacity-90 stroke-canvas/60 outline-none transition-all duration-150 ease-out
+                 hover:opacity-100
+                 focus-visible:[stroke:var(--color-brand)] focus-visible:[stroke-width:3px]
+                 data-[selected=true]:opacity-100 data-[selected=true]:[stroke:var(--color-brand)] data-[selected=true]:[stroke-width:4px]
+                 data-[selected=true]:[transform:translate(var(--wedge-tx),var(--wedge-ty))]
+                 data-[disabled=true]:opacity-25 data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed"></path>
+    <text x="<%= wedge[:label_x] %>" y="<%= wedge[:label_y] %>"
+          text-anchor="middle" dominant-baseline="middle"
+          fill="var(--color-prose)"
+          aria-hidden="true"
+          class="text-[13px] font-medium pointer-events-none select-none">
+      <tspan x="<%= wedge[:label_x] %>" dy="-0.5em"><%= wedge[:label_lines][0] %></tspan>
+      <tspan x="<%= wedge[:label_x] %>" dy="1.15em"><%= wedge[:label_lines][1] %></tspan>
+    </text>
+  <% end %>
+</svg>

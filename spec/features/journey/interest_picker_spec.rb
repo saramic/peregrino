@@ -21,9 +21,11 @@ RSpec.feature "Choosing traveller interests", :js do
       stub_speech_synthesis
     end
 
-    And "user selects Nature & Engineering then People & Culture before starting" do
+    And "user opens the interest shelf and selects Nature & Engineering then People & Culture" do
+      start_screen.open_interest_shelf
       start_screen.select_interest("R")
       start_screen.select_interest("S")
+      start_screen.close_interest_shelf
     end
 
     And "user taps Start" do
@@ -52,7 +54,7 @@ RSpec.feature "Choosing traveller interests", :js do
       stub_speech_synthesis
     end
 
-    And "user taps Start without selecting any interests" do
+    And "user taps Start without opening the interest shelf" do
       start_screen.start
     end
 
@@ -67,7 +69,8 @@ RSpec.feature "Choosing traveller interests", :js do
       start_screen.load
     end
 
-    And "user selects Nature & Engineering" do
+    And "user opens the interest shelf and selects Nature & Engineering" do
+      start_screen.open_interest_shelf
       start_screen.select_interest("R")
     end
 
@@ -89,7 +92,8 @@ RSpec.feature "Choosing traveller interests", :js do
       start_screen.load
     end
 
-    And "user selects three interests" do
+    And "user opens the interest shelf and selects three interests" do
+      start_screen.open_interest_shelf
       start_screen.select_interest("R")
       start_screen.select_interest("I")
       start_screen.select_interest("A")
@@ -117,13 +121,15 @@ RSpec.feature "Choosing traveller interests", :js do
       start_screen.load
     end
 
-    And "user selects Industry & Enterprise then Heritage & Preservation" do
+    And "user opens the interest shelf and selects Industry & Enterprise then Heritage & Preservation" do
+      start_screen.open_interest_shelf
       start_screen.select_interest("E")
       start_screen.select_interest("C")
     end
 
-    And "the page is reloaded" do
+    And "the page is reloaded and the shelf reopened" do
       start_screen.load
+      start_screen.open_interest_shelf
     end
 
     Then "both pills are still selected" do

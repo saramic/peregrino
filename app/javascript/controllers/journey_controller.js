@@ -27,6 +27,8 @@ export default class extends Controller {
     "narrativeText",
     "nextTopicsContainer",
     "interestButtons",
+    "interestShelf",
+    "interestOverlay",
   ];
 
   #paused = false;
@@ -94,6 +96,16 @@ export default class extends Controller {
       localStorage.removeItem(INTEREST_KEY);
     }
     this.#syncInterestButtons();
+  }
+
+  openInterestShelf() {
+    this.interestOverlayTarget.classList.remove("hidden");
+    this.interestShelfTarget.classList.remove("translate-x-full");
+  }
+
+  closeInterestShelf() {
+    this.interestShelfTarget.classList.add("translate-x-full");
+    this.interestOverlayTarget.classList.add("hidden");
   }
 
   locateUser() {

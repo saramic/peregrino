@@ -2,6 +2,28 @@
 
 # Sat 04 July 2026
 
+## Interest wheel + shelf
+
+Reworked `InterestPickerComponent` from a pill row into a 6-segment SVG pie
+wheel colored with a real Australian material palette (sampled from apaiser's
+"Colours of Australia" stone swatch chart — Ghost Gum, Daintree Haze, Red
+Earth, Saltbush, Brolga Grey, Mangrove). Wedges are plain `<path>` elements
+(not buttons) carrying the same `data-interest`/`data-selected`/`data-disabled`
+attributes the old pills had, so `journey_controller.js` needed zero changes.
+Selection shows as an exploded-slice pop (CSS custom-property translate per
+wedge, computed in Ruby trig) plus a brand-colored stroke ring. Labels sit
+*outside* the circle (not inside the tapering wedges) after the first attempt
+crammed two-line labels into a 60° slice and it read poorly — moving them out
+gave flat, unconstrained space and fixed a browser-default blue focus
+outline that showed up on the now keyboard-focusable wedges (needed an
+explicit `focus-visible` style since none had been set).
+
+Moved the whole picker into a slide-in shelf (`journey#openInterestShelf` /
+`closeInterestShelf`, two new targets), reusing the exact
+`dev_location_picker_component` idiom — trigger pill → backdrop → panel
+sliding in from the right — since the wheel was visually heavy for the
+otherwise minimal start screen.
+
 ## Australian voice + Safari voice-loading fix
 
 `journey_controller.js#speak` picks a preferred `en-AU` voice
