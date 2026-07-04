@@ -21,4 +21,5 @@ Rails.application.routes.draw do
   get "journey/locate",   to: "journey#locate"
   get "journey/locality", to: "journey#locality"
   get "journey/narrate",  to: "journey#narrate"
+  get "journey/spot",     to: "journey#spot"
 end

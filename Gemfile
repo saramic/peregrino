@@ -42,6 +42,13 @@ gem "thruster", require: false
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 1.2"
 
+# Minimal synchronous WebSocket client (no EventMachine) for streaming AIS data [https://github.com/shokai/websocket-client-simple]
+gem "websocket-client-simple"
+# Unzip the daily ACMA radiocommunications licence data extract
+gem "rubyzip", require: "zip"
+# No longer bundled with Ruby by default as of 3.4 — parses the ACMA CSV extract
+gem "csv"
+
 group :test do
   gem "capybara", "~> 3.40"
   gem "rspec-example_steps", "~> 3.1"

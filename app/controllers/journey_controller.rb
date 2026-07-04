@@ -42,4 +42,19 @@ class JourneyController < ApplicationController
   rescue ActionController::ParameterMissing => e
     render json: { error: e.message }, status: :bad_request
   end
+
+  # "What's that?" — identifies the nearest ship, aircraft or radio antenna
+  # and narrates it, independent of the ambient place narration above.
+  def spot
+    lat = params.require(:lat).to_f
+    lng = params.require(:lng).to_f
+    result = SpotterService.call(lat:, lng:)
+    if result
+      render json: result
+    else
+      render json: { error: "unavailable" }, status: :service_unavailable
+    end
+  rescue ActionController::ParameterMissing => e
+    render json: { error: e.message }, status: :bad_request
+  end
 end
