@@ -155,6 +155,27 @@
     <span class="hidden group-data-[mode=text]:inline">Text</span>
   </button>
 
+  <%# Interest picker — optional, pick up to 3 to tailor the narrative. %>
+  <div data-journey-target="interestButtons" class="mt-2 flex flex-wrap justify-center gap-2 max-w-xs">
+    <% {
+         "R" => "Nature & Engineering",
+         "I" => "Science & Discovery",
+         "A" => "Art & Design",
+         "S" => "People & Culture",
+         "E" => "Industry & Enterprise",
+         "C" => "Heritage & Preservation"
+       }.each do |code, label| %>
+      <button data-action="journey#toggleInterest" data-interest="<%= code %>"
+              data-selected="false" data-disabled="false"
+              class="rounded-full border border-muted/30 px-3 py-1 text-xs text-muted/70 transition-colors
+                     hover:border-brand hover:text-brand
+                     data-[selected=true]:border-brand data-[selected=true]:text-brand data-[selected=true]:bg-brand/10
+                     data-[disabled=true]:opacity-40 data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed">
+        <%= label %>
+      </button>
+    <% end %>
+  </div>
+
   <%# CTA %>
   <div data-journey-target="startControls" data-testid="start-button"
        class="<%= 'hidden ' if start_controls_hidden? %>mt-2">

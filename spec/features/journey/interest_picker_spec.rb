@@ -1,0 +1,134 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.feature "Choosing traveller interests", :js do
+  let(:start_screen) { Pages::StartScreen.new }
+
+  it "passes the selected interests through to the narrative service, in selection order" do
+    stub_ip_geolocation(lat: -33.8688, lng: 151.2093)
+    stub_narrative(
+      place: "Sydney",
+      summary: "Sydney is the capital city of New South Wales."
+    )
+
+    When "user visits the app" do
+      start_screen.load
+    end
+
+    And "the browser grants GPS and speech is mocked" do
+      grant_browser_geolocation(lat: -33.8688, lng: 151.2093)
+      stub_speech_synthesis
+    end
+
+    And "user selects Nature & Engineering then People & Culture before starting" do
+      start_screen.select_interest("R")
+      start_screen.select_interest("S")
+    end
+
+    And "user taps Start" do
+      start_screen.start
+    end
+
+    Then "the narrative service is called with both interests in selection order" do
+      expect(page).to have_css("[data-journey-target='dataIcon'][data-status='done']")
+      expect(NarrativeService).to have_received(:call).with(hash_including(interests: "RS"))
+    end
+  end
+
+  it "calls the narrative service with no interests when none is selected" do
+    stub_ip_geolocation(lat: -33.8688, lng: 151.2093)
+    stub_narrative(
+      place: "Sydney",
+      summary: "Sydney is the capital city of New South Wales."
+    )
+
+    When "user visits the app" do
+      start_screen.load
+    end
+
+    And "the browser grants GPS and speech is mocked" do
+      grant_browser_geolocation(lat: -33.8688, lng: 151.2093)
+      stub_speech_synthesis
+    end
+
+    And "user taps Start without selecting any interests" do
+      start_screen.start
+    end
+
+    Then "the narrative service is called with no interests" do
+      expect(page).to have_css("[data-journey-target='dataIcon'][data-status='done']")
+      expect(NarrativeService).to have_received(:call).with(hash_including(interests: nil))
+    end
+  end
+
+  it "deselects an interest when its pill is tapped again" do
+    When "user visits the app" do
+      start_screen.load
+    end
+
+    And "user selects Nature & Engineering" do
+      start_screen.select_interest("R")
+    end
+
+    Then "the Nature & Engineering pill shows as selected" do
+      expect(page).to have_css("[data-interest='R'][data-selected='true']")
+    end
+
+    When "user taps the Nature & Engineering pill again" do
+      start_screen.select_interest("R")
+    end
+
+    Then "the Nature & Engineering pill is deselected" do
+      expect(page).to have_css("[data-interest='R'][data-selected='false']")
+    end
+  end
+
+  it "caps selection at three and disables the remaining pills" do
+    When "user visits the app" do
+      start_screen.load
+    end
+
+    And "user selects three interests" do
+      start_screen.select_interest("R")
+      start_screen.select_interest("I")
+      start_screen.select_interest("A")
+    end
+
+    Then "the three selected pills are marked selected" do
+      expect(page).to have_css("[data-interest='R'][data-selected='true']")
+      expect(page).to have_css("[data-interest='I'][data-selected='true']")
+      expect(page).to have_css("[data-interest='A'][data-selected='true']")
+    end
+
+    Then "the remaining pills are disabled and unclickable" do
+      expect(page).to have_css("[data-interest='S'][data-disabled='true']")
+      expect(page).to have_css("[data-interest='E'][data-disabled='true']")
+      expect(page).to have_css("[data-interest='C'][data-disabled='true']")
+      # pointer-events: none means a real click can't even land — attempting
+      # one raises rather than silently no-opping, which is itself proof the
+      # cap is enforced at the CSS layer, not just in JS.
+      expect { start_screen.select_interest("S") }.to raise_error(Selenium::WebDriver::Error::ElementClickInterceptedError)
+    end
+  end
+
+  it "persists the selected interests, in order, across a page reload" do
+    When "user visits the app" do
+      start_screen.load
+    end
+
+    And "user selects Industry & Enterprise then Heritage & Preservation" do
+      start_screen.select_interest("E")
+      start_screen.select_interest("C")
+    end
+
+    And "the page is reloaded" do
+      start_screen.load
+    end
+
+    Then "both pills are still selected" do
+      expect(page).to have_css("[data-interest='E'][data-selected='true']")
+      expect(page).to have_css("[data-interest='C'][data-selected='true']")
+    end
+  end
+end

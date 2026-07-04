@@ -18,17 +18,27 @@ module NarrativeAdapters
     OPEN_TIMEOUT_GEO    = 3
     READ_TIMEOUT_GEO    = 8
 
-    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil)
-      new(lat:, lng:, place:, address:, topic:, previous_narrative:).call
+    INTEREST_FRAGMENTS = {
+      "R" => "engineering feats, geology, the natural landscape, and how things are built",
+      "I" => "science, natural phenomena, archaeology, and the mysteries of how things came to be",
+      "A" => "art, architecture, design, and creative expression",
+      "S" => "community and cultural history, Aboriginal and indigenous history, and the people who shaped this place",
+      "E" => "industry, trade, exploration, and the ambitious figures who built things here",
+      "C" => "museums, archives, and how history gets preserved, catalogued, and passed down"
+    }.freeze
+
+    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil)
+      new(lat:, lng:, place:, address:, topic:, previous_narrative:, interests:).call
     end
 
-    def initialize(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil)
+    def initialize(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil)
       @lat                = lat
       @lng                = lng
       @place              = place
       @address            = address || {}
       @topic              = topic
       @previous_narrative = previous_narrative
+      @interests          = interests
     end
 
     def call
@@ -212,6 +222,26 @@ module NarrativeAdapters
         TOPIC
       end
 
+      interest_fragments = @interests.to_s.chars.uniq.first(3).filter_map { |c| INTEREST_FRAGMENTS[c] }
+
+      profile_instruction = if interest_fragments.any?
+        <<~PROFILE.strip
+          The traveller has told you they're especially interested in:
+          #{interest_fragments.join('; ')}.
+
+          Where a genuine connection exists between this location and any of
+          these interests, lead with it. Never invent a connection that isn't
+          real — if nothing here truly relates, just tell the best story you
+          have.
+
+          For the next_topics: every topic must have a genuine connection to
+          one of these interests. Do not include a topic just because it's a
+          well-known local landmark if it has nothing to do with what the
+          traveller cares about. If fewer than 5 topics genuinely connect,
+          return fewer than 5 rather than padding the list with unrelated ones.
+        PROFILE
+      end
+
       <<~PROMPT
         You are an exceptional audio tour guide accompanying someone on a road
         trip.
@@ -223,6 +253,7 @@ module NarrativeAdapters
         #{poi_section}
 
         #{topic_instruction}
+        #{profile_instruction}
         Your job is not simply to describe the current location. Your job is to
         make the journey fascinating.
 

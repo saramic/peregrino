@@ -1,5 +1,93 @@
 # WORK LOG
 
+# Sat 04 July 2026
+
+## Australian voice + Safari voice-loading fix
+
+`journey_controller.js#speak` picks a preferred `en-AU` voice
+(`PREFERRED_VOICE_NAMES`, falling back to any voice with `lang === "en-AU"`)
+and sets `rate`/`pitch`/`volume` explicitly.
+
+Safari populates `speechSynthesis.getVoices()` asynchronously — calling it
+cold returns `[]`. Fixed by caching the list via the `voiceschanged` event in
+`connect()` (`#loadVoices`), and falling back to that cache in `#pickVoice`
+whenever the live call comes back empty.
+
+## Traveller interest picker — tailoring the narration prompt
+
+Goal: bias the LLM narration and its 5 suggested `next_topics` toward what the
+traveller actually cares about, without building real user accounts (the app
+is anonymous, single-device, `localStorage`-only — same pattern as the
+existing vocal/text output-mode toggle).
+
+Went through two iterations:
+
+1. First pass: two named preset pills, "Sarah" / "Michael", each mapped to a
+   fixed free-text interest string in a `TRAVELLER_PROFILES` hash.
+2. Reworked into a general RIASEC (Holland Code) picker — 6 letters
+   (Realistic / Investigative / Artistic / Social / Enterprising /
+   Conventional), multi-select up to 3, letters concatenated into one
+   `interests` param (e.g. `interests=SA`). Landed on plain descriptive
+   button labels instead of the Holland Code names — "Conventional" meant
+   nothing to a traveller — then stripped "RIASEC"/"Holland Code" out of the
+   code entirely (comments, constant names, spec names) once the labels were
+   settled, since the branding wasn't adding anything. The letter codes
+   (`R`/`I`/`A`/`S`/`E`/`C`) remain as the internal wire format only.
+
+Final labels → internal letter:
+
+| Label | Code |
+|---|---|
+| Nature & Engineering | `R` |
+| Science & Discovery | `I` |
+| Art & Design | `A` |
+| People & Culture | `S` |
+| Industry & Enterprise | `E` |
+| Heritage & Preservation | `C` |
+
+Data flow: `journey_controller.js` (`localStorage` under
+`peregrino:travellerInterests`, a `Set` capped at 3) → `interests=RS` query
+param on `/journey/narrate` → `JourneyController#narrate` →
+`NarrativeService` → `NarrativeAdapters::OpenAiAdapter#build_prompt`, which
+maps each letter through `INTEREST_FRAGMENTS` and splices a combined
+instruction into the prompt right after the existing `topic_instruction`
+block.
+
+UI: 6 pill buttons reusing the existing rounded-pill Tailwind idiom. Capped
+at 3 via a `data-disabled` attribute + `data-[disabled=true]:pointer-events-none`
+— confirmed in the Capybara `:js` spec that a real click literally can't land
+on a disabled pill (`ElementClickInterceptedError`), which is a stronger
+guarantee than just asserting a CSS class.
+
+### Tightening next_topics to actually respect the selected interests
+
+Selecting "Industry & Enterprise" near Mosman still surfaced "Wildlife
+conservation efforts at Taronga Zoo" as a suggested next topic. Root cause:
+the original instruction only "leaned" next_topics toward the interests
+("wherever a plausible one exists nearby") rather than filtering them, so the
+model padded the fixed 5-topic quota with whatever real, well-known landmark
+it had on hand (Taronga Zoo is a top hit from the Wikipedia geosearch POI
+list) rather than leaving a slot empty.
+
+Fix — tightened the instruction to allow returning fewer than 5 rather than
+padding with unrelated topics:
+
+```ruby
+For the next_topics: every topic must have a genuine connection to
+one of these interests. Do not include a topic just because it's a
+well-known local landmark if it has nothing to do with what the
+traveller cares about. If fewer than 5 topics genuinely connect,
+return fewer than 5 rather than padding the list with unrelated ones.
+```
+
+Separately noted but *not* implemented: the adapter has no live web search —
+POIs come only from Wikipedia geosearch titles, OSM Overpass tags, and a
+small GPT-4o-mini "recall known places" call. None of these can ever surface
+niche off-web content (e.g. a hobbyist historical archive page), only real
+physical landmarks or what the model already knows. Surfacing that kind of
+content would need an actual search-retrieval step — scoped as a separate,
+larger feature.
+
 # Tue 30 June 2026
 
 ## Kamal deploy

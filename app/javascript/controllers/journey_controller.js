@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus";
 
 const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
 const OUTPUT_MODE_KEY = "peregrino:outputMode";
+const INTEREST_KEY = "peregrino:travellerInterests";
 const PREFERRED_VOICE_NAMES = ["Catherine", "Google English (Australia)"];
 
 export default class extends Controller {
@@ -25,6 +26,7 @@ export default class extends Controller {
     "outputToggle",
     "narrativeText",
     "nextTopicsContainer",
+    "interestButtons",
   ];
 
   #paused = false;
@@ -34,11 +36,19 @@ export default class extends Controller {
   #place = null;
   #lastNarrative = null;
   #voices = [];
+  #interests = new Set();
 
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
     this.#syncOutputToggle();
     this.#loadVoices();
+    this.#interests = new Set(
+      (localStorage.getItem(INTEREST_KEY) || "")
+        .split("")
+        .filter(Boolean)
+        .slice(0, 3),
+    );
+    this.#syncInterestButtons();
   }
 
   #loadVoices() {
@@ -66,6 +76,24 @@ export default class extends Controller {
     } else if (!this.#textMode) {
       this.narrativeTextTarget.classList.add("hidden");
     }
+  }
+
+  toggleInterest(event) {
+    const code = event.currentTarget.dataset.interest;
+    if (this.#interests.has(code)) {
+      this.#interests.delete(code);
+    } else if (this.#interests.size < 3) {
+      this.#interests.add(code);
+    } else {
+      return;
+    }
+    const joined = Array.from(this.#interests).join("");
+    if (joined) {
+      localStorage.setItem(INTEREST_KEY, joined);
+    } else {
+      localStorage.removeItem(INTEREST_KEY);
+    }
+    this.#syncInterestButtons();
   }
 
   locateUser() {
@@ -237,6 +265,8 @@ export default class extends Controller {
       if (topic) params.set("topic", topic);
       if (previousNarrative)
         params.set("previous_narrative", previousNarrative);
+      if (this.#interests.size)
+        params.set("interests", Array.from(this.#interests).join(""));
       const res = await this.#timedFetch(`/journey/narrate?${params}`, 30000);
       if (!res.ok) {
         this.#showNarrativeFallback(
@@ -300,7 +330,9 @@ export default class extends Controller {
     const live = window.speechSynthesis.getVoices();
     const voices = live.length ? live : this.#voices;
     return (
-      PREFERRED_VOICE_NAMES.map((name) => voices.find((v) => v.name === name)).find(Boolean) ??
+      PREFERRED_VOICE_NAMES.map((name) =>
+        voices.find((v) => v.name === name),
+      ).find(Boolean) ??
       voices.find((v) => v.lang === "en-AU") ??
       null
     );
@@ -342,6 +374,18 @@ export default class extends Controller {
     if (this.hasOutputToggleTarget) {
       this.outputToggleTarget.dataset.mode = this.#textMode ? "text" : "vocal";
     }
+  }
+
+  #syncInterestButtons() {
+    if (!this.hasInterestButtonsTarget) return;
+    const atCap = this.#interests.size >= 3;
+    this.interestButtonsTarget
+      .querySelectorAll("[data-interest]")
+      .forEach((btn) => {
+        const selected = this.#interests.has(btn.dataset.interest);
+        btn.dataset.selected = String(selected);
+        btn.dataset.disabled = String(atCap && !selected);
+      });
   }
 
   #setStatus(el, status) {

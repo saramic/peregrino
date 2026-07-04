@@ -32,7 +32,8 @@ class JourneyController < ApplicationController
     place              = params[:place].presence
     topic              = params[:topic].presence
     previous_narrative = params[:previous_narrative].presence
-    result = NarrativeService.call(lat:, lng:, place:, topic:, previous_narrative:)
+    interests          = params[:interests].presence
+    result = NarrativeService.call(lat:, lng:, place:, topic:, previous_narrative:, interests:)
     if result
       render json: result
     else
