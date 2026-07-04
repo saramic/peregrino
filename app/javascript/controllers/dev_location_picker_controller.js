@@ -12,6 +12,7 @@ export default class extends Controller {
     "coordsDisplay",
     "useButton",
     "activeIndicator",
+    "badge",
   ];
 
   #pendingLat = null;
@@ -29,21 +30,37 @@ export default class extends Controller {
       /* geolocation unavailable in this environment */
     }
     this.#loadOverride();
+    // Covers the banner already being visible on initial render (e.g. the
+    // lookbook override_active preview, not just the localStorage-driven path).
+    this.#syncTabOffset();
     // Auto-init map when shelf is already visible (e.g. lookbook shelf_open preview)
     if (!this.shelfTarget.classList.contains("translate-x-full")) {
       requestAnimationFrame(() => this.#initMap());
     }
   }
 
-  openShelf() {
-    this.overlayTarget.classList.remove("hidden");
-    this.shelfTarget.classList.remove("translate-x-full");
-    requestAnimationFrame(() => this.#initMap());
+  toggleShelf() {
+    if (this.shelfTarget.classList.contains("translate-x-full")) {
+      window.dispatchEvent(
+        new CustomEvent("shelf:open", { detail: { source: "dev" } }),
+      );
+      this.overlayTarget.classList.remove("hidden");
+      this.shelfTarget.classList.remove("translate-x-full");
+      this.badgeTarget.dataset.active = "true";
+      requestAnimationFrame(() => this.#initMap());
+    } else {
+      this.closeShelf();
+    }
   }
 
   closeShelf() {
     this.shelfTarget.classList.add("translate-x-full");
     this.overlayTarget.classList.add("hidden");
+    this.badgeTarget.dataset.active = "false";
+  }
+
+  closeOnOtherShelfOpen(event) {
+    if (event.detail.source !== "dev") this.closeShelf();
   }
 
   useLocation() {
@@ -59,6 +76,7 @@ export default class extends Controller {
   clearOverride() {
     localStorage.removeItem(STORAGE_KEY);
     this.bannerTarget.classList.add("hidden");
+    this.#syncTabOffset();
     this.activeIndicatorTarget.classList.add("hidden");
     this.#removeShim();
     this.#pendingLat = null;
@@ -108,6 +126,16 @@ export default class extends Controller {
   #showBanner(lat, lng) {
     this.bannerCoordsTarget.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
     this.bannerTarget.classList.remove("hidden");
+    this.#syncTabOffset();
+  }
+
+  // Push the folder tabs (fixed to the top of the right edge) down below the
+  // banner while it's showing, so they don't overlap.
+  #syncTabOffset() {
+    const offset = this.bannerTarget.classList.contains("hidden")
+      ? "0px"
+      : `${this.bannerTarget.offsetHeight}px`;
+    document.documentElement.style.setProperty("--dev-banner-offset", offset);
   }
 
   async #initMap() {

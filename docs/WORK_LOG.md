@@ -2,6 +2,61 @@
 
 # Sat 04 July 2026
 
+## Folder-divider tabs for the interest and dev-location shelves
+
+The interest shelf's trigger went through several iterations: inline pill →
+round icon button fixed mid-right-edge → finally a manila-folder-divider-style
+tab (reference: a physical folder divider set with colored side tabs) fixed
+to the right edge, extracted as a shared `FolderTabComponent` (visible in
+Lookbook) so the dev-location-picker's badge could be restyled to match and
+renamed "Dev" → "Location". Tabs stack top-to-bottom by an `index:` param —
+`top: index * (height + gap)` — so a third tab would just take `index: 2`
+and line up automatically, no manual positioning needed.
+
+Icons started as emoji (🎯📍) but were swapped for simple single-color SVGs
+(concentric-circle "target" rings, a map-pin outline) matching the existing
+icon language used elsewhere (speaker/lines icons on the output toggle) —
+emoji read as visually inconsistent against the site's minimal line-icon
+style. Implemented via a ViewComponent `renders_one :icon` slot so callers
+pass real SVG markup rather than a string.
+
+Chased down three real layering/coordination bugs along the way, all
+stemming from the interest and dev-location shelves being two independent
+Stimulus controllers that don't know about each other:
+
+1. **Opening one shelf while the other was open left it stuck behind it.**
+   Fixed by broadcasting a `shelf:open` `CustomEvent` on `window` when either
+   opens; each controller listens (`shelf:open@window->controller#...`) and
+   closes itself if the event came from the other source.
+2. **The dev/location tab never toggled closed** on a second click — its
+   `openShelf` action always opened, unlike the interest tab's toggle logic.
+   Renamed to `toggleShelf` and added the same open/closed check.
+3. **The tab floated above the open shelf, covering its header and clipping
+   wheel labels** (e.g. "Discovery" losing its "y") — the tab's `z-[60]` was
+   deliberately higher than the shelf's `z-50` so it stayed clickable while
+   open, but that meant it never got hidden by the shelf's own opaque
+   background. Dropped it to `z-30` (below both the shared overlay `z-40`
+   and shelf `z-50`) — once a shelf opens, its panel now naturally covers the
+   tab instead of the tab floating over the panel. The "click tab again to
+   close" behavior is now reached only while the shelf is closed; once open,
+   the shelf's own ✕/"Done"/backdrop-click handle closing, which already
+   existed.
+
+Separately, moving the tabs to start at the very top of the right edge (top:
+0) collided with the vertically-*centered* start-screen content on short
+viewports — confirmed by screenshotting at both 720px and 560px viewport
+heights before and after. Settled on a 4.5rem top clearance, which held up
+at both heights. The dev-location-picker's "override active" banner (also
+fixed to the top) needed the tabs to shift further down while it's showing —
+solved with a `--dev-banner-offset` CSS custom property that
+`dev_location_picker_controller.js` sets/clears based on the banner's actual
+measured height, read by `FolderTabComponent` via
+`calc(#{top}rem + var(--dev-banner-offset, 0px))` — keeps the two concerns
+decoupled (the Ruby component doesn't need to know the banner exists).
+
+Also swapped the tagline "Every road is a pilgrimage" → "Every road tells a
+story" to drop the religious overtone.
+
 ## Generic (non-driving) narration language
 
 Stripped car/driving assumptions out of the `OpenAiAdapter` narration prompt

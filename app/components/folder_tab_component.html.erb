@@ -1,0 +1,12 @@
+<%= tag.button(**@attrs, style: style,
+      class: "fixed right-0 z-30 flex h-24 w-9 flex-col items-center justify-center gap-1.5
+              [transform-origin:right_center] rounded-l-lg border border-r-0 border-muted/30 text-canvas shadow-lg
+              transition-[filter,transform] hover:brightness-110 active:brightness-95
+              data-[active=true]:brightness-110 data-[active=true]:[transform:scaleX(0.8)]") do %>
+  <% if icon? %>
+    <span class="[&>svg]:h-4 [&>svg]:w-4" aria-hidden="true"><%= icon %></span>
+  <% end %>
+  <span class="[writing-mode:vertical-rl] rotate-180 text-[10px] font-semibold uppercase tracking-widest whitespace-nowrap">
+    <%= @label %>
+  </span>
+<% end %>

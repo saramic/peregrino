@@ -4,6 +4,17 @@ const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
 const OUTPUT_MODE_KEY = "peregrino:outputMode";
 const INTEREST_KEY = "peregrino:travellerInterests";
 const PREFERRED_VOICE_NAMES = ["Catherine", "Google English (Australia)"];
+// Sampled from apaiser's "Colours of Australia" stone swatch chart — same
+// palette as InterestPickerComponent::PALETTE. Cycled decoratively across
+// topic chips, not tied to any particular interest.
+const TOPIC_PALETTE = [
+  "#B36754", // Red Earth
+  "#AEAFA9", // Daintree Haze
+  "#E7E8E0", // Ghost Gum
+  "#4A574E", // Saltbush
+  "#656668", // Brolga Grey
+  "#111C28", // Mangrove
+];
 
 export default class extends Controller {
   static targets = [
@@ -29,6 +40,7 @@ export default class extends Controller {
     "interestButtons",
     "interestShelf",
     "interestOverlay",
+    "interestTab",
   ];
 
   #paused = false;
@@ -98,14 +110,27 @@ export default class extends Controller {
     this.#syncInterestButtons();
   }
 
-  openInterestShelf() {
-    this.interestOverlayTarget.classList.remove("hidden");
-    this.interestShelfTarget.classList.remove("translate-x-full");
+  toggleInterestShelf() {
+    if (this.interestShelfTarget.classList.contains("translate-x-full")) {
+      window.dispatchEvent(
+        new CustomEvent("shelf:open", { detail: { source: "interest" } }),
+      );
+      this.interestOverlayTarget.classList.remove("hidden");
+      this.interestShelfTarget.classList.remove("translate-x-full");
+      this.interestTabTarget.dataset.active = "true";
+    } else {
+      this.closeInterestShelf();
+    }
   }
 
   closeInterestShelf() {
     this.interestShelfTarget.classList.add("translate-x-full");
     this.interestOverlayTarget.classList.add("hidden");
+    this.interestTabTarget.dataset.active = "false";
+  }
+
+  closeOnOtherShelfOpen(event) {
+    if (event.detail.source !== "interest") this.closeInterestShelf();
   }
 
   locateUser() {
@@ -365,13 +390,16 @@ export default class extends Controller {
       container.classList.add("hidden");
       return;
     }
-    topics.forEach((topic) => {
+    topics.forEach((topic, index) => {
       const btn = document.createElement("button");
       btn.textContent = topic;
       btn.dataset.topic = topic;
       btn.dataset.action = "journey#selectTopic";
       btn.className =
-        "rounded-full border border-muted/40 px-3 py-1 text-xs text-muted transition-colors hover:border-brand hover:text-brand";
+        "rounded-full border px-3 py-1 text-xs text-muted transition-colors hover:border-brand hover:text-brand [border-color:var(--chip-border)] [background-color:var(--chip-bg)]";
+      const color = TOPIC_PALETTE[index % TOPIC_PALETTE.length];
+      btn.style.setProperty("--chip-border", `${color}66`);
+      btn.style.setProperty("--chip-bg", `${color}1f`);
       container.appendChild(btn);
     });
     container.classList.remove("hidden");

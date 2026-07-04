@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-canvas flex flex-col items-center justify-center gap-4 px-8 py-12"
      data-controller="journey"
-     data-action="action-button:activated->journey#locateUser">
+     data-action="action-button:activated->journey#locateUser shelf:open@window->journey#closeOnOtherShelfOpen">
 
   <%# Mountain logomark with wordmark at the waterline %>
   <svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg"
@@ -131,7 +131,7 @@
   </svg>
 
   <%# Tagline %>
-  <p class="text-muted text-xs tracking-[0.25em] uppercase -mt-1">Every road is a pilgrimage</p>
+  <p class="text-muted text-xs tracking-[0.25em] uppercase -mt-1">Every road tells a story</p>
 
   <%# Output mode toggle — vocal / text %>
   <button data-journey-target="outputToggle"
@@ -155,12 +155,22 @@
     <span class="hidden group-data-[mode=text]:inline">Text</span>
   </button>
 
-  <%# Interest shelf trigger — optional, pick up to 3 to tailor the narrative. %>
-  <button data-action="journey#openInterestShelf"
-          data-testid="interest-shelf-trigger"
-          class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-muted/30 px-3 py-1 text-xs text-muted/70 transition-colors hover:border-brand hover:text-brand">
-    🎯 Tailor my journey
-  </button>
+  <%# Interest shelf tab — optional, pick up to 3 to tailor the narrative. %>
+  <%= render FolderTabComponent.new(
+        index: 0,
+        label: "Interests",
+        color: "var(--color-brand)",
+        data: { journey_target: "interestTab", action: "journey#toggleInterestShelf", testid: "interest-shelf-trigger", active: "false" },
+        aria: { label: "Tailor your journey" }
+      ) do |c| %>
+    <% c.with_icon do %>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <circle cx="10" cy="10" r="7"/>
+        <circle cx="10" cy="10" r="3.5"/>
+        <circle cx="10" cy="10" r="0.75" fill="currentColor" stroke="none"/>
+      </svg>
+    <% end %>
+  <% end %>
 
   <%# Backdrop %>
   <div data-journey-target="interestOverlay"
