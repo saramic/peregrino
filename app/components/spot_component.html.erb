@@ -1,0 +1,74 @@
+<div data-controller="spot"
+     data-action="shelf:open@window->spot#closeOnOtherShelfOpen">
+
+  <%# ── Tab ────────────────────────────────────────────────────────────────── %>
+  <%= render FolderTabComponent.new(
+        index: 1,
+        label: "Spot",
+        color: "#4A574E",
+        data: { spot_target: "tab", action: "spot#toggleShelf", testid: "spot-shelf-trigger", active: "false" },
+        aria: { label: "What's that?" }
+      ) do |c| %>
+    <% c.with_icon do %>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 9c1-3 3-3 4 0M11 9c1-3 3-3 4 0"/>
+        <circle cx="6.5" cy="12.5" r="4"/>
+        <circle cx="13.5" cy="12.5" r="4"/>
+        <circle cx="10" cy="11" r="0.6" fill="currentColor" stroke="none"/>
+      </svg>
+    <% end %>
+  <% end %>
+
+  <%# ── Backdrop ───────────────────────────────────────────────────────────── %>
+  <div data-spot-target="overlay"
+       data-action="click->spot#closeShelf"
+       class="<%= shelf_open? ? '' : 'hidden' %> fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity">
+  </div>
+
+  <%# ── Shelf ─ slides in from the right ─────────────────────────────────────── %>
+  <div data-spot-target="shelf"
+       class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xs flex-col bg-raised shadow-2xl transition-transform duration-300 <%= shelf_open? ? 'translate-x-0' : 'translate-x-full' %>">
+
+    <div class="flex shrink-0 items-center justify-between border-b border-muted/20 px-4 py-3">
+      <h2 class="text-sm font-semibold text-prose">What's that?</h2>
+      <button data-action="spot#closeShelf"
+              class="text-muted transition-colors hover:text-prose" aria-label="Close">
+        ✕
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-4 py-6 flex flex-col items-center gap-4 text-center">
+      <p class="text-xs text-muted">Identify a nearby ship, aircraft or radio antenna.</p>
+
+      <button data-spot-target="triggerButton"
+              data-action="spot#spot"
+              data-testid="spot-trigger"
+              class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-canvas transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+        What's that?
+      </button>
+
+      <p data-spot-target="status" data-testid="spot-status"
+         class="<%= 'hidden ' unless loading? %>text-xs text-muted">
+        Looking around…
+      </p>
+
+      <div data-spot-target="result" data-testid="spot-result"
+           class="<%= 'hidden ' unless result_shown? %>w-full rounded-lg border border-muted/20 px-4 py-3 text-left">
+        <p data-spot-target="resultKind" class="text-xs font-semibold uppercase tracking-wide text-brand"><%= preview_kind_label %></p>
+        <p data-spot-target="resultName" class="mt-1 text-sm font-semibold text-prose"><%= preview_name %></p>
+        <p data-spot-target="resultDistance" class="text-xs text-muted"><%= preview_distance %></p>
+        <p data-spot-target="resultSummary" class="mt-2 text-sm text-prose leading-relaxed"><%= preview_summary %></p>
+      </div>
+
+      <p data-spot-target="empty" data-testid="spot-empty"
+         class="<%= 'hidden ' unless empty_shown? %>text-xs text-muted">
+        Nothing identifiable nearby right now.
+      </p>
+
+      <p data-spot-target="error" data-testid="spot-error"
+         class="<%= 'hidden ' unless error_shown? %>text-xs text-muted">
+        Couldn't reach the lookup service. Try again in a moment.
+      </p>
+    </div>
+  </div>
+</div>

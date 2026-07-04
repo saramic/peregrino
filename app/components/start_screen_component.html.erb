@@ -306,6 +306,9 @@
     </div>
   </div>
 
+  <%# "What's that?" shelf — identify a nearby ship, aircraft or antenna %>
+  <%= render SpotComponent.new %>
+
   <%# CTA %>
   <div data-journey-target="startControls" data-testid="start-button"
        class="<%= 'hidden ' if start_controls_hidden? %>mt-2">

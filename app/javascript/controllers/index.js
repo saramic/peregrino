@@ -4,14 +4,17 @@
 
 import { application } from "./application";
 
-import HelloController from "./hello_controller";
-application.register("hello", HelloController);
-
 import ActionButtonController from "./action_button_controller";
 application.register("action-button", ActionButtonController);
+
+import DevLocationPickerController from "./dev_location_picker_controller";
+application.register("dev-location-picker", DevLocationPickerController);
+
+import HelloController from "./hello_controller";
+application.register("hello", HelloController);
 
 import JourneyController from "./journey_controller";
 application.register("journey", JourneyController);
 
-import DevLocationPickerController from "./dev_location_picker_controller";
-application.register("dev-location-picker", DevLocationPickerController);
+import SpotController from "./spot_controller";
+application.register("spot", SpotController);
