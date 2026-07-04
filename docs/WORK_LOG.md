@@ -2,6 +2,55 @@
 
 # Sat 04 July 2026
 
+## Next spot optins
+
+Brainstormed what else could join ship/plane/antenna in the Spot shelf, then
+rated each candidate on traveller interest and _actual_ API availability
+(checked live rather than guessed) — a few ideas that sound fun on paper
+(military, weather balloons) turned out to be poor technical fits once
+verified.
+
+"Live spot" = a real-time position lookup like the ship/plane adapters.
+"Landmark" = a static dataset lookup like the antenna adapter (no live
+tracking, but rich per-item detail).
+
+| #   | Category                             | Interest (1-5)  | API availability (1-5) | Shape        | Notes                                                                                                                                                                                                                               |
+| --- | ------------------------------------ | --------------- | ---------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Trains                               | 4               | 5                      | Live spot    | Each AU state publishes free GTFS-realtime vehicle positions (protobuf) — TfNSW updates Sydney Trains every 10s, NSW Trains/ferries every 30s; Victoria and Queensland have equivalents. Near-identical shape to the plane adapter. |
+| 2   | ISS / satellites overhead            | 5               | 5                      | Live spot    | Open Notify gives ISS lat/lng free with no key at all. N2YO covers other satellites with a free key (1000 req/hr). Novel, especially at night.                                                                                      |
+| 3   | Trams / light rail                   | 3               | 5                      | Live spot    | Same GTFS-RT feeds as trains (Melbourne trams via PTV, Sydney light rail via TfNSW). Cheap add once the train adapter exists.                                                                                                       |
+| 4   | Lighthouses                          | 4               | 4                      | Landmark     | OSM `man_made=lighthouse` via Overpass — already integrated for the ambient narration. Good coastal storytelling fit.                                                                                                               |
+| 5   | Silo art / grain silos               | 5 (AU-specific) | 2                      | Landmark     | Genuinely on-brand for an Australian app (the Silo Art Trail is a real tourist draw), but no API found — would mean curating our own dataset (~70 known sites, static, no daily sync needed).                                       |
+| 6   | Shipwrecks                           | 4               | 3                      | Landmark     | Australasian Underwater Cultural Heritage Database offers GeoJSON/WFS/WMS downloads, CC-BY licensed. Static historical data, strong storytelling for coastal routes.                                                                |
+| 7   | eBird recent sightings               | 4               | 5                      | Landmark-ish | Free key, 1000 req/day, "recent nearby observations" endpoint. Different texture — living things, not infrastructure.                                                                                                               |
+| 8   | War memorials                        | 3               | 4                      | Landmark     | OSM `historic=memorial` via Overpass, decent AU coverage.                                                                                                                                                                           |
+| 9   | Wind turbines / farms                | 3               | 4                      | Landmark     | OSM `power=generator`+`generator:source=wind` via Overpass. Modern-infrastructure counterpart to antennas.                                                                                                                          |
+| 10  | Bridges                              | 3               | 4                      | Landmark     | OSM `bridge=yes`/`man_made=bridge` via Overpass; famous ones (Harbour Bridge, Story Bridge) have rich Wikipedia data too. Informative rather than thrilling.                                                                        |
+| 11  | Ferries (dedicated)                  | 3               | 4                      | Live spot    | Already partly covered by GTFS-RT (scheduled ferries) and AIS (the existing ship adapter) — marginal as its own category vs. a filter on what exists.                                                                               |
+| 12  | Weather balloons                     | 3               | 4                      | Live spot    | SondeHub is free/open and tracks real radiosondes, but BOM only launches from a couple of sites per state, 1-2x/day — you'd rarely actually be near one.                                                                            |
+| 13  | Military aircraft/ships              | 5               | 2                      | —            | Most military assets deliberately don't broadcast ADS-B/AIS. Better as an enhancement to the existing plane/ship adapters (flag known military callsign/MMSI ranges) than a new category.                                           |
+| 14  | Mines / quarries                     | 3               | 2                      | Landmark     | Rich industrial-history angle, but state geological survey open data is patchy/inconsistent across AU.                                                                                                                              |
+| 15  | Dams / reservoirs                    | 3               | 3                      | Landmark     | Partial OSM coverage; state water authorities have some open data but inconsistent.                                                                                                                                                 |
+| 16  | Historic buildings/heritage listings | 3               | 4                      | Landmark     | State heritage registers often have open APIs, but heavily overlaps the existing Wikipedia/OSM ambient narration.                                                                                                                   |
+| 17  | Solar farms                          | 2               | 4                      | Landmark     | Same OSM pattern as wind turbines, less visually/narratively interesting.                                                                                                                                                           |
+| 18  | Weather stations (BOM)               | 2               | 4                      | Landmark     | BOM publishes station data openly, but "here's a Stevenson screen" isn't compelling travel narration.                                                                                                                               |
+| 19  | Emergency incidents (bushfires/RFS)  | 3               | 4                      | Live spot    | Some states publish live incident feeds, but this is a safety tool, not a "what's that" curiosity — tonally wrong fit, real liability risk if wrong. Leave alone.                                                                   |
+| 20  | Speed cameras / road infrastructure  | 1               | 4                      | —            | Technically easy (OSM has these), but a "gotcha" vibe that clashes with the app's storytelling tone. Skip.                                                                                                                          |
+
+Top picks: **trains** reuse the exact live-spot pattern already built (GTFS-RT
+≈ another OpenSky), free and well-documented — strongest next build.
+**ISS/satellites** is a great low-effort, high-delight second pick (zero-auth
+API, a "look up" mode instead of "look around"). **Silo art** is the most
+distinctively on-brand idea but means building a small curated dataset
+rather than an importer, closer to the ACMA site table than a live feed.
+
+Sources: [TfNSW Realtime Vehicle Positions](https://opendata.transport.nsw.gov.au/dataset/public-transport-realtime-vehicle-positions),
+[Open Notify API](http://open-notify.org/Open-Notify-API/),
+[N2YO API](https://n2yo.com/api/), [SondeHub Tracker](https://sondehub.org/),
+[eBird API 2.0](https://documenter.getpostman.com/view/664302/S1ENwy59),
+[Australian Silo Art Trail Map](https://www.australiansiloarttrail.com/map),
+[Australasian Underwater Cultural Heritage Database](https://www.dcceew.gov.au/parks-heritage/heritage/underwater-heritage/auchd)
+
 ## Kamal exec and pushing env var changes
 
 ```sh
@@ -21,7 +70,7 @@ Combined the separate "Location" and "Topic" progress-list steps into one
 as the merged indicator, since Location resolves first and Topic (the
 locality lookup) resolves after: the icon now stays "active" once GPS/IP
 resolves and only flips to "done" once the locality lookup in
-`#fetchLocality` finishes (success *or* failure — previously a failed
+`#fetchLocality` finishes (success _or_ failure — previously a failed
 locality lookup left the old `topicIcon` stuck on "active" forever, so this
 merge incidentally fixed that rough edge too). `topicStep`/`topicIcon`
 targets and the now-dead `topic_step_dim?`/`topic_status` component methods
@@ -47,7 +96,7 @@ never flies forever if something goes wrong. State lives in one
 toggled from the same lifecycle points the old step-icon calls used to hit,
 so no new timers or polling. The falcon silhouette is the same shape drawn
 in the earlier (reverted) static-logo attempt, reused here — but scaled way
-down (0.35 flying / 0.22 landed) since a bird needs to read as *tiny*
+down (0.35 flying / 0.22 landed) since a bird needs to read as _tiny_
 against the mountains, not the size the reflected-scene version needed.
 `dataStep`/`dataIcon`/`audioStep`/`audioIcon` targets and every status call
 tied to them are gone from both the template and controller; the four
@@ -112,8 +161,7 @@ Stimulus controllers that don't know about each other:
    the shelf's own ✕/"Done"/backdrop-click handle closing, which already
    existed.
 
-Separately, moving the tabs to start at the very top of the right edge (top:
-0) collided with the vertically-*centered* start-screen content on short
+Separately, moving the tabs to start at the very top of the right edge (top: 0) collided with the vertically-_centered_ start-screen content on short
 viewports — confirmed by screenshotting at both 720px and 560px viewport
 heights before and after. Settled on a 4.5rem top clearance, which held up
 at both heights. The dev-location-picker's "override active" banner (also
@@ -145,7 +193,7 @@ Earth, Saltbush, Brolga Grey, Mangrove). Wedges are plain `<path>` elements
 attributes the old pills had, so `journey_controller.js` needed zero changes.
 Selection shows as an exploded-slice pop (CSS custom-property translate per
 wedge, computed in Ruby trig) plus a brand-colored stroke ring. Labels sit
-*outside* the circle (not inside the tapering wedges) after the first attempt
+_outside_ the circle (not inside the tapering wedges) after the first attempt
 crammed two-line labels into a 60° slice and it read poorly — moving them out
 gave flat, unconstrained space and fixed a browser-default blue focus
 outline that showed up on the now keyboard-focusable wedges (needed an
@@ -191,14 +239,14 @@ Went through two iterations:
 
 Final labels → internal letter:
 
-| Label | Code |
-|---|---|
-| Nature & Engineering | `R` |
-| Science & Discovery | `I` |
-| Art & Design | `A` |
-| People & Culture | `S` |
-| Industry & Enterprise | `E` |
-| Heritage & Preservation | `C` |
+| Label                   | Code |
+| ----------------------- | ---- |
+| Nature & Engineering    | `R`  |
+| Science & Discovery     | `I`  |
+| Art & Design            | `A`  |
+| People & Culture        | `S`  |
+| Industry & Enterprise   | `E`  |
+| Heritage & Preservation | `C`  |
 
 Data flow: `journey_controller.js` (`localStorage` under
 `peregrino:travellerInterests`, a `Set` capped at 3) → `interests=RS` query
@@ -235,7 +283,7 @@ traveller cares about. If fewer than 5 topics genuinely connect,
 return fewer than 5 rather than padding the list with unrelated ones.
 ```
 
-Separately noted but *not* implemented: the adapter has no live web search —
+Separately noted but _not_ implemented: the adapter has no live web search —
 POIs come only from Wikipedia geosearch titles, OSM Overpass tags, and a
 small GPT-4o-mini "recall known places" call. None of these can ever surface
 niche off-web content (e.g. a hobbyist historical archive page), only real
@@ -261,21 +309,25 @@ larger feature.
   ```
 
 - check buildx is installed
+
   ```sh
   docker buildx version
   ```
 
 - make sure colima or docker is running
+
   ```sh
   colima start
   ```
 
 - once off
+
   ```sh
   kamal setup
   ```
 
 - deploy
+
   ```sh
   kamal deploy
   ```
@@ -342,6 +394,7 @@ larger feature.
 - another issue with ruby and big-decimal - downgrading to ruby 3.4
 
 - switch to building on the system via SSH
+
   ```sh
   ssh-add ~/location/of/pem/file
 
@@ -370,7 +423,7 @@ Migrate to use UUIDs by default
 
 1. Migration to enable the extension:
 
-   ``` sh
+   ```sh
    bin/rails generate migration EnableUuid
    ```
 
@@ -379,6 +432,7 @@ Migrate to use UUIDs by default
      enable_extension "pgcrypto"
    end
    ```
+
 2. Set UUID as default primary key in config/application.rb:
 
    ```ruby
@@ -444,6 +498,7 @@ bin/rails generate view_component:component Button label variant
 ```
 
 This generates:
+
 - `app/components/button_component.rb`
 - `app/components/button_component.html.erb`
 - `spec/components/button_component_spec.rb`
@@ -493,6 +548,7 @@ mise run setup
 ```
 
 added a CI step via github actions
+
 - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
 
 ## 2. Rails New
@@ -618,8 +674,8 @@ talked AI down and just went for `.prettierrc` as below
 added `pnpm lint` and `pnpm format` scrits
 
 ---
-UP TO HERE
----
+
+## UP TO HERE
 
 # WORK_LOG — Monorepo setup: Rails + Lambdas + Hotwire Native
 
@@ -673,7 +729,6 @@ production:
 git add . && git commit -m "fix solid stack postgres database.yml"
 ```
 
-
 ## Phase 2 — Repo structure
 
 ### 2.1 Create sibling directories
@@ -696,7 +751,7 @@ and `pnpm install` at the root installs everything:
 
 ```yaml
 packages:
-  - 'lambdas/*'
+  - "lambdas/*"
 ```
 
 #### Makefile
@@ -897,10 +952,7 @@ to the IAM user whose credentials developers and CI use.
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": [
-        "secretsmanager:GetSecretValue",
-        "secretsmanager:ListSecrets"
-      ],
+      "Action": ["secretsmanager:GetSecretValue", "secretsmanager:ListSecrets"],
       "Resource": "arn:aws:secretsmanager:ap-southeast-2:ACCOUNT_ID:secret:myapp/*"
     }
   ]
@@ -925,11 +977,11 @@ aws iam attach-user-policy \
 
 In your GitHub repo Settings → Secrets → Actions, add:
 
-| Secret name | Value |
-|---|---|
-| `AWS_ACCESS_KEY_ID` | IAM user access key |
-| `AWS_SECRET_ACCESS_KEY` | IAM user secret |
-| `AWS_REGION` | `ap-southeast-2` |
+| Secret name             | Value               |
+| ----------------------- | ------------------- |
+| `AWS_ACCESS_KEY_ID`     | IAM user access key |
+| `AWS_SECRET_ACCESS_KEY` | IAM user secret     |
+| `AWS_REGION`            | `ap-southeast-2`    |
 
 CI pulls Kamal secrets via AWS the same way a developer does — no
 `RAILS_MASTER_KEY` is ever stored in GitHub secrets.
@@ -995,9 +1047,9 @@ builder:
 
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
-  shell:   app exec --interactive --reuse "bash"
-  logs:    app logs -f
-  dbc:     app exec --interactive --reuse "bin/rails dbconsole"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
 ```
 
 ### 4.2 Provision EC2 server
@@ -1074,8 +1126,8 @@ jobs:
           version: 10
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          cache: 'pnpm'
+          node-version: "24"
+          cache: "pnpm"
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - name: Configure AWS credentials
@@ -1111,8 +1163,8 @@ jobs:
           version: 10
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          cache: 'pnpm'
+          node-version: "24"
+          cache: "pnpm"
       - run: pnpm install --frozen-lockfile
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -1158,7 +1210,7 @@ Create `lambdas/serverless.yml`:
 
 ```yaml
 service: peregrino-lambdas
-frameworkVersion: '4'
+frameworkVersion: "4"
 
 provider:
   name: aws
@@ -1214,20 +1266,20 @@ Create `lambdas/audio-processor/index.js`:
 
 ```javascript
 export const handler = async (event) => {
-  console.log('audio-processor received', JSON.stringify(event))
+  console.log("audio-processor received", JSON.stringify(event));
   // TODO: implement audio processing
-  return { statusCode: 200 }
-}
+  return { statusCode: 200 };
+};
 ```
 
 Create `lambdas/geo-trigger/index.js`:
 
 ```javascript
 export const handler = async (event) => {
-  console.log('geo-trigger received', JSON.stringify(event))
+  console.log("geo-trigger received", JSON.stringify(event));
   // TODO: implement geolocation trigger
-  return { statusCode: 200 }
-}
+  return { statusCode: 200 };
+};
 ```
 
 ```bash
@@ -1300,24 +1352,28 @@ get "hotwire_native/path_configuration",
 Create `app/javascript/controllers/bridge/audio_player_controller.js`:
 
 ```javascript
-import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
+import { BridgeComponent } from "@hotwired/hotwire-native-bridge";
 
 export default class extends BridgeComponent {
-  static component = "audio-player"
+  static component = "audio-player";
 
   connect() {
-    super.connect()
-    this.send("connect", {
-      url: this.element.dataset.audioUrl,
-      title: this.element.dataset.audioTitle
-    }, () => {
-      // native side called back — update UI if needed
-    })
+    super.connect();
+    this.send(
+      "connect",
+      {
+        url: this.element.dataset.audioUrl,
+        title: this.element.dataset.audioTitle,
+      },
+      () => {
+        // native side called back — update UI if needed
+      },
+    );
   }
 
   disconnect() {
-    this.send("disconnect")
-    super.disconnect()
+    this.send("disconnect");
+    super.disconnect();
   }
 }
 ```
@@ -1327,27 +1383,34 @@ export default class extends BridgeComponent {
 Create `app/javascript/controllers/bridge/location_controller.js`:
 
 ```javascript
-import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
+import { BridgeComponent } from "@hotwired/hotwire-native-bridge";
 
 export default class extends BridgeComponent {
-  static component = "location"
+  static component = "location";
 
   connect() {
-    super.connect()
-    this.send("startTracking", {
-      accuracy: "high",
-      distanceFilter: 50   // metres between updates
-    }, (data) => {
-      // native sends back { latitude, longitude, heading }
-      this.element.dispatchEvent(new CustomEvent("location:update", {
-        detail: data, bubbles: true
-      }))
-    })
+    super.connect();
+    this.send(
+      "startTracking",
+      {
+        accuracy: "high",
+        distanceFilter: 50, // metres between updates
+      },
+      (data) => {
+        // native sends back { latitude, longitude, heading }
+        this.element.dispatchEvent(
+          new CustomEvent("location:update", {
+            detail: data,
+            bubbles: true,
+          }),
+        );
+      },
+    );
   }
 
   disconnect() {
-    this.send("stopTracking")
-    super.disconnect()
+    this.send("stopTracking");
+    super.disconnect();
   }
 }
 ```
@@ -1357,17 +1420,20 @@ export default class extends BridgeComponent {
 In `app/javascript/application.js` (or your Stimulus setup file):
 
 ```javascript
-import { Application } from "@hotwired/stimulus"
-import { BridgeComponent, BridgeElement } from "@hotwired/hotwire-native-bridge"
+import { Application } from "@hotwired/stimulus";
+import {
+  BridgeComponent,
+  BridgeElement,
+} from "@hotwired/hotwire-native-bridge";
 
-const application = Application.start()
+const application = Application.start();
 
 // Register bridge components
-import AudioPlayerController from "./controllers/bridge/audio_player_controller"
-import LocationController from "./controllers/bridge/location_controller"
+import AudioPlayerController from "./controllers/bridge/audio_player_controller";
+import LocationController from "./controllers/bridge/location_controller";
 
-application.register("bridge--audio-player", AudioPlayerController)
-application.register("bridge--location", LocationController)
+application.register("bridge--audio-player", AudioPlayerController);
+application.register("bridge--location", LocationController);
 ```
 
 ```bash
@@ -1532,6 +1598,7 @@ final class LocationComponent: BridgeComponent, CLLocationManagerDelegate {
 ```
 
 > **Important:** Add to `Info.plist`:
+>
 > - `NSLocationAlwaysAndWhenInUseUsageDescription`
 > - `NSLocationWhenInUseUsageDescription`
 >
@@ -1749,9 +1816,9 @@ name: Mobile build
 on:
   push:
     paths:
-      - 'mobile/**'
-      - 'config/hotwire_native/**'
-      - 'app/javascript/controllers/bridge/**'
+      - "mobile/**"
+      - "config/hotwire_native/**"
+      - "app/javascript/controllers/bridge/**"
 
 jobs:
   ios:
@@ -1773,8 +1840,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          java-version: "17"
+          distribution: "temurin"
       - name: Build debug APK
         run: |
           cd mobile/android
