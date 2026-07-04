@@ -10,7 +10,6 @@ module Pages
     element :interest_shelf_trigger, "[data-testid='interest-shelf-trigger']"
     element :interest_shelf_done, "[data-testid='interest-shelf-done']"
     element :spot_shelf_trigger, "[data-testid='spot-shelf-trigger']"
-    element :spot_trigger, "[data-testid='spot-trigger']"
 
     def start
       start_button.click
@@ -32,8 +31,8 @@ module Pages
       spot_shelf_trigger.click
     end
 
-    def spot
-      spot_trigger.click
+    def spot(kind)
+      find("[data-testid='spot-trigger-#{kind}']").click
     end
   end
 end

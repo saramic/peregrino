@@ -38,14 +38,19 @@
     </div>
 
     <div class="flex-1 overflow-y-auto px-4 py-6 flex flex-col items-center gap-4 text-center">
-      <p class="text-xs text-muted">Identify a nearby ship, aircraft or radio antenna.</p>
+      <p class="text-xs text-muted">Pick what you're looking at.</p>
 
-      <button data-spot-target="triggerButton"
-              data-action="spot#spot"
-              data-testid="spot-trigger"
-              class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-canvas transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
-        What's that?
-      </button>
+      <div class="w-full flex flex-col gap-2">
+        <% kinds.each do |kind| %>
+          <button data-spot-target="triggerButtons"
+                  data-action="spot#spot"
+                  data-kind="<%= kind %>"
+                  data-testid="spot-trigger-<%= kind %>"
+                  class="w-full rounded-lg border border-muted/50 px-3 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40">
+            <%= KIND_LABELS.fetch(kind) %>
+          </button>
+        <% end %>
+      </div>
 
       <p data-spot-target="status" data-testid="spot-status"
          class="<%= 'hidden ' unless loading? %>text-xs text-muted">

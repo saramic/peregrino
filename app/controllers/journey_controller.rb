@@ -44,11 +44,13 @@ class JourneyController < ApplicationController
   end
 
   # "What's that?" — identifies the nearest ship, aircraft or radio antenna
-  # and narrates it, independent of the ambient place narration above.
+  # of the requested kind and narrates it, independent of the ambient place
+  # narration above.
   def spot
-    lat = params.require(:lat).to_f
-    lng = params.require(:lng).to_f
-    result = SpotterService.call(lat:, lng:)
+    lat  = params.require(:lat).to_f
+    lng  = params.require(:lng).to_f
+    kind = params.require(:kind)
+    result = SpotterService.call(lat:, lng:, kind:)
     if result
       render json: result
     else

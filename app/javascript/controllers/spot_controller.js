@@ -11,7 +11,7 @@ export default class extends Controller {
     "tab",
     "overlay",
     "shelf",
-    "triggerButton",
+    "triggerButtons",
     "status",
     "result",
     "resultKind",
@@ -45,9 +45,10 @@ export default class extends Controller {
     if (event.detail.source !== "spot") this.closeShelf();
   }
 
-  spot() {
+  spot(event) {
+    const kind = event.currentTarget.dataset.kind;
     this.#reset();
-    this.triggerButtonTarget.disabled = true;
+    this.#setButtonsDisabled(true);
     this.statusTarget.classList.remove("hidden");
 
     if (!("geolocation" in navigator)) {
@@ -55,16 +56,16 @@ export default class extends Controller {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => this.#fetchSpot(coords.latitude, coords.longitude),
+      ({ coords }) => this.#fetchSpot(coords.latitude, coords.longitude, kind),
       () => this.#showError(),
       { timeout: 20000 },
     );
   }
 
-  async #fetchSpot(lat, lng) {
+  async #fetchSpot(lat, lng, kind) {
     try {
       const res = await this.#timedFetch(
-        `/journey/spot?lat=${lat}&lng=${lng}`,
+        `/journey/spot?lat=${lat}&lng=${lng}&kind=${kind}`,
         20000,
       );
       if (!res.ok) {
@@ -84,7 +85,7 @@ export default class extends Controller {
 
   #showResult(data) {
     this.statusTarget.classList.add("hidden");
-    this.triggerButtonTarget.disabled = false;
+    this.#setButtonsDisabled(false);
     this.resultKindTarget.textContent = KIND_LABELS[data.kind] || data.kind;
     this.resultNameTarget.textContent =
       data.name || data.callsign || data.mmsi || data.icao24 || "Unidentified";
@@ -95,13 +96,13 @@ export default class extends Controller {
 
   #showEmpty() {
     this.statusTarget.classList.add("hidden");
-    this.triggerButtonTarget.disabled = false;
+    this.#setButtonsDisabled(false);
     this.emptyTarget.classList.remove("hidden");
   }
 
   #showError() {
     this.statusTarget.classList.add("hidden");
-    this.triggerButtonTarget.disabled = false;
+    this.#setButtonsDisabled(false);
     this.errorTarget.classList.remove("hidden");
   }
 
@@ -109,6 +110,12 @@ export default class extends Controller {
     this.resultTarget.classList.add("hidden");
     this.emptyTarget.classList.add("hidden");
     this.errorTarget.classList.add("hidden");
+  }
+
+  #setButtonsDisabled(disabled) {
+    this.triggerButtonsTargets.forEach((button) => {
+      button.disabled = disabled;
+    });
   }
 
   #timedFetch(url, ms) {

@@ -10,6 +10,14 @@ RSpec.describe SpotComponent, type: :component do
     expect(page).to have_css("[data-spot-target='shelf'].translate-x-full")
   end
 
+  it "renders a separate trigger button for each kind" do
+    render_inline(described_class.new)
+
+    expect(page).to have_css("[data-testid='spot-trigger-ship'][data-kind='ship']", text: "Ship")
+    expect(page).to have_css("[data-testid='spot-trigger-plane'][data-kind='plane']", text: "Aircraft")
+    expect(page).to have_css("[data-testid='spot-trigger-antenna'][data-kind='antenna']", text: "Radio antenna")
+  end
+
   it "opens the shelf when previewing the open state" do
     render_inline(described_class.new(preview_state: :open))
 

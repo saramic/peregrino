@@ -20,6 +20,8 @@ class SpotComponent < ViewComponent::Base
     @preview_state = preview_state.to_sym
   end
 
+  def kinds = KIND_LABELS.keys
+
   def shelf_open?   = @preview_state != :closed
   def loading?      = @preview_state == :loading
   def result_shown? = @preview_state == :result
