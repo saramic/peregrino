@@ -2,6 +2,18 @@
 
 # Sat 04 July 2026
 
+## Kamal exec and pushing env var changes
+
+```sh
+# to run a rake task
+kamal app exec "bin/rails acma:sync_sites"
+```
+
+```sh
+# push an env and re-boot app
+kamal env push && kamal app boot
+```
+
 ## Merge Location/Topic into one step, show the selected follow-up topic
 
 Combined the separate "Location" and "Topic" progress-list steps into one

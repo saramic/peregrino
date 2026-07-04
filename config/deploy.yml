@@ -27,6 +27,11 @@ env:
   clear:
     SOLID_QUEUE_IN_PUMA: "true"
     NARRATIVE_ADAPTER: "openai"
+    # TEMPORARY: exposes the dev location-override picker in production so
+    # we can spoof locations there for the time being — see the comment on
+    # DevLocationPickerComponent#render?. Set to "false" (or drop this line)
+    # once we no longer need it.
+    SHOW_DEV_LOCATION_PICKER: "true"
 
 # PostgreSQL running as a container on the same instance.
 # Bound to 127.0.0.1 so it is not exposed to the internet.
