@@ -45,8 +45,38 @@
           <button data-spot-target="triggerButtons"
                   data-action="spot#spot"
                   data-kind="<%= kind %>"
+                  data-status="idle"
                   data-testid="spot-trigger-<%= kind %>"
-                  class="w-full rounded-lg border border-muted/50 px-3 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40">
+                  class="group w-full flex items-center justify-center gap-2 rounded-lg border border-muted/50 px-3 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40">
+            <span class="w-4 h-4 shrink-0 [&>svg]:w-4 [&>svg]:h-4 group-data-[status=loading]:hidden" aria-hidden="true">
+              <% case kind %>
+              <% when "ship" %>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 13h12l-1.6 3.3a1 1 0 0 1-.9.6H6.5a1 1 0 0 1-.9-.6z"/>
+                  <path d="M7 13V8h6v5"/>
+                  <path d="M10 8V5"/>
+                </svg>
+              <% when "plane" %>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 3v14"/>
+                  <path d="M2 11l8-2 8 2"/>
+                  <path d="M7 16l3-1 3 1"/>
+                </svg>
+              <% when "antenna" %>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 17V9"/>
+                  <circle cx="10" cy="7.2" r="1" fill="currentColor" stroke="none"/>
+                  <path d="M12.6 9.4a3.8 3.8 0 0 0 0-4.4"/>
+                  <path d="M7.4 9.4a3.8 3.8 0 0 1 0-4.4"/>
+                  <path d="M14.6 10.8a6.6 6.6 0 0 0 0-8.8"/>
+                  <path d="M5.4 10.8a6.6 6.6 0 0 1 0-8.8"/>
+                </svg>
+              <% end %>
+            </span>
+            <svg class="hidden w-4 h-4 shrink-0 animate-spin group-data-[status=loading]:block" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5"/>
+              <path d="M17 10a7 7 0 0 0-7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
             <%= KIND_LABELS.fetch(kind) %>
           </button>
         <% end %>

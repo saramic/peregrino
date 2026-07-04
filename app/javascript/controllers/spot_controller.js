@@ -49,6 +49,7 @@ export default class extends Controller {
     const kind = event.currentTarget.dataset.kind;
     this.#reset();
     this.#setButtonsDisabled(true);
+    event.currentTarget.dataset.status = "loading";
     this.statusTarget.classList.remove("hidden");
 
     if (!("geolocation" in navigator)) {
@@ -85,7 +86,7 @@ export default class extends Controller {
 
   #showResult(data) {
     this.statusTarget.classList.add("hidden");
-    this.#setButtonsDisabled(false);
+    this.#stopLoading();
     this.resultKindTarget.textContent = KIND_LABELS[data.kind] || data.kind;
     this.resultNameTarget.textContent =
       data.name || data.callsign || data.mmsi || data.icao24 || "Unidentified";
@@ -96,13 +97,13 @@ export default class extends Controller {
 
   #showEmpty() {
     this.statusTarget.classList.add("hidden");
-    this.#setButtonsDisabled(false);
+    this.#stopLoading();
     this.emptyTarget.classList.remove("hidden");
   }
 
   #showError() {
     this.statusTarget.classList.add("hidden");
-    this.#setButtonsDisabled(false);
+    this.#stopLoading();
     this.errorTarget.classList.remove("hidden");
   }
 
@@ -115,6 +116,13 @@ export default class extends Controller {
   #setButtonsDisabled(disabled) {
     this.triggerButtonsTargets.forEach((button) => {
       button.disabled = disabled;
+    });
+  }
+
+  #stopLoading() {
+    this.#setButtonsDisabled(false);
+    this.triggerButtonsTargets.forEach((button) => {
+      button.dataset.status = "idle";
     });
   }
 
