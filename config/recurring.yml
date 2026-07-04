@@ -16,7 +16,7 @@ production:
 
   # ACMA regenerates the RRL extract daily by 6am AEST (~20:00 UTC the day
   # before) — run comfortably after that.
-  sync_acma_radiocomms_sites:
-    class: SyncAcmaRadiocommsSitesJob
+  sync_acma:
+    class: SyncAcmaJob
     queue: default
     schedule: every day at 22:00

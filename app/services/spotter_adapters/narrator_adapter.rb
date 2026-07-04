@@ -81,6 +81,7 @@ module SpotterAdapters
 
     def antenna_prompt
       c = @candidate
+      devices = c[:devices] || []
       <<~PROMPT
         A traveller has just noticed a radio antenna, mast or tower nearby
         and wants to know what it is.
@@ -89,16 +90,31 @@ module SpotterAdapters
         - Site name: #{c[:name]}
         - State: #{c[:state]}
         - Roughly #{c[:distance_m].round}m away
-
+        #{devices_block(devices)}
         In 2-3 warm, conversational sentences suitable for being read aloud,
-        tell the traveller what this site is likely used for, based on the
-        site name and its context. Be honest about uncertainty — this is a
-        registered radiocommunications site, but the exact equipment and
-        purpose aren't known in detail. Never invent specifics you aren't
-        confident about. Do not use markdown.
+        tell the traveller what this site is used for. #{devices.any? ? "Lean on the specific service, frequency, power, antenna kind and height above where they help the story." : "The exact equipment and purpose aren't known in detail here, so speak in general terms about what this kind of registered site is likely for."}
+        Never invent specifics you aren't confident about. Do not use markdown.
 
         Respond with JSON only: {"summary": "..."}
       PROMPT
+    end
+
+    def devices_block(devices)
+      return "" if devices.empty?
+
+      "\nRegistered transmitters at this site (tallest first):\n" +
+        devices.map { |d| "- #{device_line(d)}" }.join("\n") + "\n"
+    end
+
+    def device_line(device)
+      [
+        device[:service],
+        (device[:frequency_mhz] && "#{device[:frequency_mhz]} MHz"),
+        device[:power],
+        (device[:height_m] && "#{device[:height_m]}m antenna height"),
+        device[:antenna_type],
+        (device[:licensee] && "licensed to #{device[:licensee]}")
+      ].compact.join(", ")
     end
 
     def openai_summary(prompt)
