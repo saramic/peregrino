@@ -2,6 +2,14 @@
 
 # Sat 04 July 2026
 
+## Generic (non-driving) narration language
+
+Stripped car/driving assumptions out of the `OpenAiAdapter` narration prompt
+("road trip", "passenger seat", "out the window", "on the drive", "while
+someone is driving") since the app works for walking, cycling, and train
+travel too, not just cars. Kept a driving mention only in the hands-free/
+screen-off framing, listed alongside the other travel modes it now serves.
+
 ## Interest wheel + shelf
 
 Reworked `InterestPickerComponent` from a pill row into a 6-segment SVG pie

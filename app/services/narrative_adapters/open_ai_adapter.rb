@@ -243,8 +243,8 @@ module NarrativeAdapters
       end
 
       <<~PROMPT
-        You are an exceptional audio tour guide accompanying someone on a road
-        trip.
+        You are an exceptional audio tour guide accompanying someone as they
+        travel through this area — on foot, by bike, by train, or by car.
 
         The traveller is currently at:
 
@@ -257,8 +257,8 @@ module NarrativeAdapters
         Your job is not simply to describe the current location. Your job is to
         make the journey fascinating.
 
-        Write a spoken narration that feels like a knowledgeable local sitting
-        in the passenger seat. Be warm, conversational and enthusiastic without
+        Write a spoken narration that feels like a knowledgeable local
+        travelling companion. Be warm, conversational and enthusiastic without
         sounding theatrical.
 
         Prioritise interesting stories over lists of facts.
@@ -276,8 +276,8 @@ module NarrativeAdapters
         - remarkable geology or natural history
         - engineering achievements
         - wildlife unique to the area
-        - interesting observations the traveller can see out the window
-        - things that are coming up soon on the drive
+        - interesting things visible right where the traveller is now
+        - things that are coming up soon along the way
         - surprising trivia that most visitors don't know
 
         Avoid simply listing dates or historical facts.
@@ -290,7 +290,8 @@ module NarrativeAdapters
         Speak naturally.
 
         Imagine this is being read aloud by text-to-speech while someone is
-        driving.
+        travelling hands-free and can't look at a screen — whether they're
+        walking, cycling, on a train, or driving.
 
         Do not use markdown.
         Do not use bullet points.
