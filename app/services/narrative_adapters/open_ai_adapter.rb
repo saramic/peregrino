@@ -350,10 +350,19 @@ module NarrativeAdapters
         open_timeout: OPEN_TIMEOUT_GEO,
         read_timeout: READ_TIMEOUT_GEO
       ) { |h| h.request(req) }
-      return nil unless res.is_a?(Net::HTTPSuccess)
-      JSON.parse(res.body)
-    rescue
-      nil
+      unless res.is_a?(Net::HTTPSuccess)
+        Rails.logger.error { "[OpenAiAdapter] HTTP #{res.code}: #{res.body.truncate(200)}" }
+        return nil
+      end
+      data    = JSON.parse(res.body)
+      content = data.dig("choices", 0, "message", "content")
+      return nil unless content
+      JSON.parse(content)
+    rescue KeyError
+      Rails.logger.error { "[OpenAiAdapter] OPENAI_API_KEY is not set" }
+      raise "OPENAI_API_KEY is not set"
+    rescue => e
+      Rails.logger.error { "[OpenAiAdapter] #{e.class}: #{e.message}" }
     end
   end
 end
