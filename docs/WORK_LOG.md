@@ -2,6 +2,64 @@
 
 # Sat 04 July 2026
 
+## Merge Location/Topic into one step, show the selected follow-up topic
+
+Combined the separate "Location" and "Topic" progress-list steps into one
+`<li>` with a single status icon — reusing `locationIcon`/`location_status`
+as the merged indicator, since Location resolves first and Topic (the
+locality lookup) resolves after: the icon now stays "active" once GPS/IP
+resolves and only flips to "done" once the locality lookup in
+`#fetchLocality` finishes (success *or* failure — previously a failed
+locality lookup left the old `topicIcon` stuck on "active" forever, so this
+merge incidentally fixed that rough edge too). `topicStep`/`topicIcon`
+targets and the now-dead `topic_step_dim?`/`topic_status` component methods
+are gone; both detail lines (coordinates+source, place+interests) render
+under the one heading.
+
+Also: selecting a follow-up topic chip (`journey#selectTopic`) now updates
+the Topic line immediately to show the exact topic text clicked (e.g. "The
+story behind the name Sydney"), before the new narrative even arrives —
+previously the Topic line kept showing the original place name with no
+indication of what the traveller was about to hear next.
+
+## Falcon loading animation, locality geocoding bug, topic step shows interests
+
+Replaced the "Fetching data" / "Preparing audio" progress-list steps with a
+falcon animation in the logo itself: it flies (CSS `@keyframes`, translate +
+rotate drift, looping) above the mountains while `locateUser`/
+`requestLocation`/`selectTopic` are loading, then lands on a small tree
+silhouette (added to the same SVG, perched on the right peak's shoulder)
+the moment `#fetchNarrative` gets a response — success or failure, so it
+never flies forever if something goes wrong. State lives in one
+`data-status` attribute (`idle`/`flying`/`landed`) on the falcon's `<g>`,
+toggled from the same lifecycle points the old step-icon calls used to hit,
+so no new timers or polling. The falcon silhouette is the same shape drawn
+in the earlier (reverted) static-logo attempt, reused here — but scaled way
+down (0.35 flying / 0.22 landed) since a bird needs to read as *tiny*
+against the mountains, not the size the reflected-scene version needed.
+`dataStep`/`dataIcon`/`audioStep`/`audioIcon` targets and every status call
+tied to them are gone from both the template and controller; the four
+existing feature-spec assertions that waited on `dataIcon`/`audioIcon`
+status now wait on the falcon's `data-status` instead — same
+synchronization purpose, since it changes at the same moments.
+
+Separately, fixed a real geocoding bug: reverse-geocoding a rural Victorian
+address near Bunyip returned place: "Melbourne" — confirmed by curling
+Nominatim directly for those exact coordinates, which comes back with
+`address.city: "Melbourne"` and no town/suburb field at all (an Australian
+postal-addressing quirk — the postal "city" for rural addresses is often
+the far-away GPO city). `zoom=14` on the same request asks Nominatim for
+town-level resolution instead of its default building-level lookup, which
+correctly returns `town: "Bunyip"` — verified this doesn't regress the
+coordinates already used throughout this session (Mosman/Sydney CBD/
+Melbourne CBD/Bermagui all still resolve the same as before, since `zoom=14`
+only changes behavior when the finer-grained fields are actually missing).
+
+Also: the "Topic" step now shows the selected interests alongside the place
+name (`"Sydney  ·  Nature & Engineering, People & Culture"`), reading the
+full label straight off each selected wedge's own `aria-label` in the DOM
+rather than keeping a second copy of the label strings in JS.
+
 ## Folder-divider tabs for the interest and dev-location shelves
 
 The interest shelf's trigger went through several iterations: inline pill →

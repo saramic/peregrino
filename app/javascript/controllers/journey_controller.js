@@ -22,13 +22,8 @@ export default class extends Controller {
     "locationIcon",
     "locationDetail",
     "locationRetry",
-    "topicStep",
-    "topicIcon",
     "topicDetail",
-    "dataStep",
-    "dataIcon",
-    "audioStep",
-    "audioIcon",
+    "falcon",
     "startControls",
     "audioControls",
     "pauseIcon",
@@ -86,7 +81,6 @@ export default class extends Controller {
       window.speechSynthesis?.cancel();
       this.narrativeTextTarget.textContent = pending;
       this.narrativeTextTarget.classList.remove("hidden");
-      this.#setStatus(this.audioIconTarget, "done");
     } else if (!this.#textMode) {
       this.narrativeTextTarget.classList.add("hidden");
     }
@@ -136,6 +130,7 @@ export default class extends Controller {
   locateUser() {
     this.stepsTarget.classList.remove("hidden");
     this.#setStatus(this.locationIconTarget, "active");
+    this.#setStatus(this.falconTarget, "flying");
     // Unlock iOS Speech Synthesis while we're still inside the user gesture.
     window.speechSynthesis?.cancel();
     window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
@@ -178,16 +173,9 @@ export default class extends Controller {
     this.#setStatus(this.locationIconTarget, "active");
     this.locationDetailTarget.classList.add("hidden");
     this.locationRetryTarget.classList.add("hidden");
-
-    this.topicStepTarget.classList.add("opacity-40");
     this.topicDetailTarget.classList.add("hidden");
-    this.#setStatus(this.topicIconTarget, "pending");
 
-    this.dataStepTarget.classList.add("opacity-40");
-    this.#setStatus(this.dataIconTarget, "pending");
-
-    this.audioStepTarget.classList.add("opacity-40");
-    this.#setStatus(this.audioIconTarget, "pending");
+    this.#setStatus(this.falconTarget, "flying");
 
     this.#lastNarrative = null;
     this.startControlsTarget.classList.remove("hidden");
@@ -211,11 +199,12 @@ export default class extends Controller {
     this.#clearTopicButtons();
     this.narrativeTextTarget.classList.add("hidden");
 
-    this.audioStepTarget.classList.add("opacity-40");
-    this.#setStatus(this.audioIconTarget, "pending");
+    // Show what they're about to hear right away, before the new
+    // narrative even arrives.
+    this.topicDetailTarget.textContent = topic;
+    this.topicDetailTarget.classList.remove("hidden");
 
-    this.dataStepTarget.classList.remove("opacity-40");
-    this.#setStatus(this.dataIconTarget, "active");
+    this.#setStatus(this.falconTarget, "flying");
 
     this.startControlsTarget.classList.add("hidden");
     this.audioControlsTarget.classList.remove("hidden");
@@ -251,13 +240,11 @@ export default class extends Controller {
     this.#lat = lat;
     this.#lng = lng;
 
-    this.#setStatus(this.locationIconTarget, "done");
+    // Icon stays "active" — the combined Location/Topic step isn't done
+    // until the locality lookup below finishes too.
     this.locationDetailTarget.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}  ·  ${source}`;
     this.locationDetailTarget.classList.remove("hidden");
     this.locationRetryTarget.classList.remove("hidden");
-
-    this.topicStepTarget.classList.remove("opacity-40");
-    this.#setStatus(this.topicIconTarget, "active");
 
     this.#fetchLocality(lat, lng);
   }
@@ -273,18 +260,17 @@ export default class extends Controller {
       if (!data.place) throw new Error("no place");
 
       this.#place = data.place;
-      this.#setStatus(this.topicIconTarget, "done");
-      this.topicDetailTarget.textContent = data.place;
+      this.#setStatus(this.locationIconTarget, "done");
+      const interestLabels = this.#interestLabels();
+      this.topicDetailTarget.textContent = interestLabels
+        ? `${data.place}  ·  ${interestLabels}`
+        : data.place;
       this.topicDetailTarget.classList.remove("hidden");
-
-      this.dataStepTarget.classList.remove("opacity-40");
-      this.#setStatus(this.dataIconTarget, "active");
 
       this.#fetchNarrative(lat, lng, data.place);
     } catch {
       // locality timed out or failed — skip topic, attempt narrate anyway
-      this.dataStepTarget.classList.remove("opacity-40");
-      this.#setStatus(this.dataIconTarget, "active");
+      this.#setStatus(this.locationIconTarget, "done");
       this.#fetchNarrative(lat, lng, null);
     }
   }
@@ -313,9 +299,7 @@ export default class extends Controller {
       }
       const data = await res.json();
 
-      this.#setStatus(this.dataIconTarget, "done");
-      this.audioStepTarget.classList.remove("opacity-40");
-      this.#setStatus(this.audioIconTarget, "active");
+      this.#setStatus(this.falconTarget, "landed");
 
       if (data.summary) {
         this.#lastNarrative = data.summary;
@@ -327,7 +311,8 @@ export default class extends Controller {
       }
       this.#renderTopicButtons(data.next_topics || []);
     } catch {
-      // narrate timed out or failed — leave data step, user can restart
+      // narrate timed out or failed — land the falcon, user can restart
+      this.#setStatus(this.falconTarget, "landed");
     }
   }
 
@@ -345,7 +330,6 @@ export default class extends Controller {
     if (this.#textMode) {
       this.narrativeTextTarget.textContent = text;
       this.narrativeTextTarget.classList.remove("hidden");
-      this.#setStatus(this.audioIconTarget, "done");
       return;
     }
 
@@ -356,7 +340,6 @@ export default class extends Controller {
       utterance.rate = 1.0;
       utterance.pitch = 1.0;
       utterance.volume = 1.0;
-      utterance.onend = () => this.#setStatus(this.audioIconTarget, "done");
       window.speechSynthesis.speak(utterance);
     } catch {
       // SpeechSynthesis unavailable in this environment
@@ -380,7 +363,7 @@ export default class extends Controller {
     this.audioControlsTarget.classList.remove("hidden");
     this.narrativeTextTarget.textContent = message;
     this.narrativeTextTarget.classList.remove("hidden");
-    this.#setStatus(this.audioIconTarget, "done");
+    this.#setStatus(this.falconTarget, "landed");
   }
 
   #renderTopicButtons(topics) {
@@ -426,6 +409,20 @@ export default class extends Controller {
         btn.dataset.selected = String(selected);
         btn.dataset.disabled = String(atCap && !selected);
       });
+  }
+
+  // Reads each selected interest's full label straight off the wheel's own
+  // aria-label, so the display text has a single source of truth rather
+  // than a second copy of the label strings living here.
+  #interestLabels() {
+    return Array.from(this.#interests)
+      .map((code) =>
+        document
+          .querySelector(`[data-interest="${code}"]`)
+          ?.getAttribute("aria-label"),
+      )
+      .filter(Boolean)
+      .join(", ");
   }
 
   #setStatus(el, status) {

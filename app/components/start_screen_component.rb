@@ -3,11 +3,10 @@
 class StartScreenComponent < ViewComponent::Base
   STATES = %i[initial locating located proposed narrating paused].freeze
 
-  def initialize(preview_state: :initial, location_detail: nil, topic_detail: nil, data_detail: nil)
+  def initialize(preview_state: :initial, location_detail: nil, topic_detail: nil)
     @preview_state   = preview_state.to_sym
     @location_detail = location_detail || default_location_detail
     @topic_detail    = topic_detail    || default_topic_detail
-    @data_detail     = data_detail     || default_data_detail
   end
 
   # Steps list
@@ -17,41 +16,18 @@ class StartScreenComponent < ViewComponent::Base
   def start_controls_hidden? = %i[narrating paused].include?(@preview_state)
   def audio_controls_hidden? = !start_controls_hidden?
 
-  # Location step
+  # Location & Topic — combined into one step, so the icon reflects the
+  # whole location-then-locality resolution, not just GPS/IP resolving.
   def location_status
     case @preview_state
-    when :locating                                    then "active"
-    when :located, :proposed, :narrating, :paused    then "done"
+    when :locating, :located                          then "active"
+    when :proposed, :narrating, :paused              then "done"
     else                                                   "pending"
     end
   end
   def location_detail_hidden? = !%i[located proposed narrating paused].include?(@preview_state)
   def location_retry_hidden? = !%i[located proposed narrating paused].include?(@preview_state)
-
-  # Topic step
-  def topic_step_dim?  = %i[initial locating].include?(@preview_state)
-  def topic_status
-    case @preview_state
-    when :located                          then "active"
-    when :proposed, :narrating, :paused   then "done"
-    else                                        "pending"
-    end
-  end
   def topic_detail_hidden? = !%i[proposed narrating paused].include?(@preview_state)
-
-  # Data step
-  def data_step_dim?  = %i[initial locating located].include?(@preview_state)
-  def data_status
-    case @preview_state
-    when :proposed                then "active"
-    when :narrating, :paused      then "done"
-    else                               "pending"
-    end
-  end
-
-  # Audio step
-  def audio_step_dim? = %i[initial locating located proposed].include?(@preview_state)
-  def audio_status    = %i[narrating paused].include?(@preview_state) ? "active" : "pending"
 
   # Pause / Resume button
   def paused?              = @preview_state == :paused
@@ -67,9 +43,5 @@ class StartScreenComponent < ViewComponent::Base
 
   def default_topic_detail
     %i[proposed narrating paused].include?(@preview_state) ? "Sydney" : nil
-  end
-
-  def default_data_detail
-    nil
   end
 end

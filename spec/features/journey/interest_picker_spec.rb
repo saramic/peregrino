@@ -33,7 +33,7 @@ RSpec.feature "Choosing traveller interests", :js do
     end
 
     Then "the narrative service is called with both interests in selection order" do
-      expect(page).to have_css("[data-journey-target='dataIcon'][data-status='done']")
+      expect(page).to have_css("[data-journey-target='falcon'][data-status='landed']")
       expect(NarrativeService).to have_received(:call).with(hash_including(interests: "RS"))
     end
   end
@@ -59,7 +59,7 @@ RSpec.feature "Choosing traveller interests", :js do
     end
 
     Then "the narrative service is called with no interests" do
-      expect(page).to have_css("[data-journey-target='dataIcon'][data-status='done']")
+      expect(page).to have_css("[data-journey-target='falcon'][data-status='landed']")
       expect(NarrativeService).to have_received(:call).with(hash_including(interests: nil))
     end
   end

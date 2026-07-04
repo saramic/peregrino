@@ -36,20 +36,14 @@ RSpec.feature "Starting a journey", :js do
       expect(page).to have_css("[data-testid='journey-steps']")
     end
 
-    And "the location step is marked complete with coordinates" do
+    And "the combined location/topic step completes with coordinates and locality" do
       expect(page).to have_css("[data-journey-target='locationIcon'][data-status='done']")
       expect(page).to have_text("-33.8688")
-    end
-
-    And "the topic step shows the resolved locality" do
-      expect(page).to have_css("[data-journey-target='topicIcon'][data-status='done']")
       expect(page).to have_text("Sydney")
     end
 
-    And "the data step is processing" do
-      expect(page).to have_css(
-        "[data-journey-target='dataIcon'][data-status='active'], [data-journey-target='dataIcon'][data-status='done']"
-      )
+    And "the falcon is flying while data loads" do
+      expect(page).to have_css("[data-journey-target='falcon'][data-status='flying']")
     end
   end
 
@@ -92,17 +86,13 @@ RSpec.feature "Starting a journey", :js do
       start_screen.start
     end
 
-    Then "the topic step completes and shows the place name" do
-      expect(page).to have_css("[data-journey-target='topicIcon'][data-status='done']")
+    Then "the combined location/topic step completes and shows the place name" do
+      expect(page).to have_css("[data-journey-target='locationIcon'][data-status='done']")
       expect(page).to have_text("Sydney")
     end
 
-    And "the data step completes" do
-      expect(page).to have_css("[data-journey-target='dataIcon'][data-status='done']")
-    end
-
-    And "the audio step becomes active" do
-      expect(page).to have_css("[data-journey-target='audioIcon'][data-status='active']")
+    And "the falcon lands, signaling the story is ready" do
+      expect(page).to have_css("[data-journey-target='falcon'][data-status='landed']")
     end
 
     And "the narrative text is queued for speech" do

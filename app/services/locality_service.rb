@@ -17,8 +17,15 @@ class LocalityService
     @lng = lng
   end
 
+  # zoom=14 asks Nominatim for town/suburb-level resolution rather than its
+  # default building-level lookup. At building level, Australia's postal
+  # addressing tags rural addresses with a distant "city" (e.g. a house near
+  # Bunyip, VIC comes back tagged city: "Melbourne", ~80km away) — zoom=14
+  # returns the actual enclosing town/suburb instead.
+  ZOOM = 14
+
   def call
-    data = fetch_json(URI("#{NOMINATIM_BASE}/reverse?lat=#{@lat}&lon=#{@lng}&format=json"))
+    data = fetch_json(URI("#{NOMINATIM_BASE}/reverse?lat=#{@lat}&lon=#{@lng}&format=json&zoom=#{ZOOM}"))
     return nil unless data
 
     addr = data["address"] || {}
