@@ -36,4 +36,30 @@ RSpec.describe NarrativeAdapters::WikipediaAdapter do
 
     expect(result[:summary]).to be_nil
   end
+
+  describe "with a topic" do
+    def adapter_for(topic, extracts_by_candidate)
+      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", topic:)
+      allow(adapter).to receive(:fetch_json) do |uri|
+        candidate = URI.decode_www_form_component(uri.path.split("/").last)
+        extract = extracts_by_candidate[candidate]
+        extract ? { "extract" => extract } : nil
+      end
+      adapter
+    end
+
+    it "tries the topic as a page title before falling back to the place" do
+      adapter = adapter_for("cheese", { "cheese" => "Cheese is a dairy product." })
+      result = adapter.call
+
+      expect(result[:summary]).to eq("Cheese is a dairy product.")
+    end
+
+    it "falls back to the place when the topic doesn't resolve to a page" do
+      adapter = adapter_for("a phrase with no Wikipedia page", { "Sydney" => "Sydney is a city." })
+      result = adapter.call
+
+      expect(result[:summary]).to eq("Sydney is a city.")
+    end
+  end
 end

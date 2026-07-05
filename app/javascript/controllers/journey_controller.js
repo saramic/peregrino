@@ -34,12 +34,7 @@ export default class extends Controller {
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
     this.#syncOutputToggle();
-    this.#interests = new Set(
-      (localStorage.getItem(INTEREST_KEY) || "")
-        .split("")
-        .filter(Boolean)
-        .slice(0, 3),
-    );
+    this.#interests = new Set(this.#loadValidInterests());
     this.#syncInterestButtons();
     this.#snippets = localStorage.getItem(SNIPPET_KEY) === "true";
     this.#syncSnippetToggle();
@@ -144,6 +139,33 @@ export default class extends Controller {
     if (this.hasOutputToggleTarget) {
       this.outputToggleTarget.dataset.mode = this.#textMode ? "text" : "vocal";
     }
+  }
+
+  // A wheel redesign can rename or remove an interest code (as happened
+  // splitting "Nature & Engineering" into two) — without this, a returning
+  // visitor's old code has no wedge left to render or deselect it from, so
+  // it sits invisibly in storage forever, eating one of their 3 slots.
+  #loadValidInterests() {
+    const known = this.hasInterestButtonsTarget
+      ? new Set(
+          Array.from(
+            this.interestButtonsTarget.querySelectorAll("[data-interest]"),
+          ).map((btn) => btn.dataset.interest),
+        )
+      : new Set();
+    const stored = (localStorage.getItem(INTEREST_KEY) || "")
+      .split("")
+      .filter(Boolean);
+    const valid = stored.filter((code) => known.has(code)).slice(0, 3);
+
+    if (valid.length !== stored.length) {
+      if (valid.length) {
+        localStorage.setItem(INTEREST_KEY, valid.join(""));
+      } else {
+        localStorage.removeItem(INTEREST_KEY);
+      }
+    }
+    return valid;
   }
 
   #syncInterestButtons() {

@@ -11,20 +11,26 @@ module NarrativeAdapters
 
     SNIPPET_WORD_LIMIT = 50
 
+    # previous_narrative and interests are LLM-only concepts — there's no
+    # generative step here to bias or continue, just a static lookup — so
+    # this adapter can't honor them the way OpenAiAdapter does. topic is
+    # different: it maps naturally onto "try this as a page title", so we
+    # do act on it below.
     def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil, snippet: false)
-      new(lat:, lng:, place:, address:, snippet:).call
+      new(lat:, lng:, place:, address:, topic:, snippet:).call
     end
 
-    def initialize(lat:, lng:, place:, address: {}, snippet: false)
+    def initialize(lat:, lng:, place:, address: {}, topic: nil, snippet: false)
       @lat     = lat
       @lng     = lng
       @place   = place
       @address = address || {}
+      @topic   = topic
       @snippet = snippet
     end
 
     def call
-      summary = wikipedia_summary(@place)
+      summary = wikipedia_summary
       summary = truncate_to_snippet(summary) if @snippet
       { place: @place, summary:, next_topics: [] }
     end
@@ -42,8 +48,8 @@ module NarrativeAdapters
       "#{words.first(SNIPPET_WORD_LIMIT).join(' ')}…"
     end
 
-    def wikipedia_summary(place)
-      place_candidates(place).each do |candidate|
+    def wikipedia_summary
+      candidates.each do |candidate|
         encoded = URI.encode_www_form_component(candidate)
         data    = fetch_json(URI("#{WIKIPEDIA_BASE}/#{encoded}"))
         extract = first_paragraph(data&.fetch("extract", nil))
@@ -52,14 +58,22 @@ module NarrativeAdapters
       nil
     end
 
+    # A topic — from a next-topic chip tap or the free-text "What's that?"
+    # box — takes priority: try it as a Wikipedia page title of its own
+    # before falling back to the ambient place, so "cheese" actually looks
+    # up cheese instead of re-returning the same place-level summary.
+    def candidates
+      [ @topic, *place_candidates ].compact.uniq
+    end
+
     def first_paragraph(text)
       return nil if text.blank?
       text.split("\n").first&.strip.presence
     end
 
-    def place_candidates(place)
+    def place_candidates
       [
-        place,
+        @place,
         @address["suburb"],
         @address["municipality"],
         @address["county"],
