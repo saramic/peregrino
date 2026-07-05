@@ -1,0 +1,60 @@
+<%# Journey progress %>
+<ol data-testid="journey-steps" class="mt-6 w-full max-w-xs text-sm space-y-3">
+
+  <%# Location & Topic — combined into one step: one icon tracks the whole
+      location-then-locality resolution, with both detail lines shown
+      underneath once each part resolves. %>
+  <li class="flex items-center gap-3" data-testid="step-location">
+    <span class="group relative w-5 h-5 shrink-0 text-muted"
+          data-overview-target="locationIcon" data-status="<%= location_status %>">
+      <svg class="absolute inset-0 w-5 h-5 group-data-[status=active]:hidden group-data-[status=done]:hidden"
+           viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.5"/>
+      </svg>
+      <svg class="absolute inset-0 w-5 h-5 hidden group-data-[status=active]:block animate-spin text-brand"
+           viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5"/>
+        <path d="M17 10a7 7 0 0 0-7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <svg class="absolute inset-0 w-5 h-5 hidden group-data-[status=done]:block text-brand"
+           viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" fill="currentColor" fill-opacity="0.15"/>
+        <path d="M6.5 10l2.5 2.5 4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <span class="flex-1">
+      <span class="text-prose">Location</span>
+      <span data-overview-target="locationDetail"
+            class="<%= 'hidden ' if location_detail_hidden? %>block text-xs font-mono text-muted mt-0.5">
+        <%= @location_detail %>
+      </span>
+
+      <span class="text-prose block mt-2">Topic</span>
+      <span data-overview-target="topicDetail"
+            class="<%= 'hidden ' if topic_detail_hidden? %>block text-xs font-mono text-muted mt-0.5">
+        <%= @topic_detail %>
+      </span>
+    </span>
+    <button data-overview-target="locationRetry"
+            data-action="overview#requestLocation"
+            data-testid="retry-location"
+            class="<%= 'hidden ' if location_retry_hidden? %>shrink-0 self-start text-xs text-muted underline underline-offset-2 hover:text-brand transition-colors">
+      Re-locate
+    </button>
+  </li>
+
+  <%# Fetching data / Preparing audio are represented by the falcon
+      animation in the header above (flying while loading, landed once
+      the story is ready) rather than separate steps here. %>
+
+</ol>
+
+<%# Narrative text — shown in text mode instead of speech %>
+<div data-overview-target="narrativeText"
+     class="hidden mt-4 w-full max-w-xs rounded-lg border border-muted/20 px-4 py-3 text-sm text-prose leading-relaxed">
+</div>
+
+<%# Next topic suggestion chips — rendered by JS after each narration %>
+<div data-overview-target="nextTopicsContainer"
+     class="hidden mt-3 w-full max-w-xs flex flex-wrap gap-2">
+</div>

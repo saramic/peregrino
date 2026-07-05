@@ -1,1 +1,6 @@
-<%= render StartScreenComponent.new %>
+<div class="min-h-screen bg-canvas flex flex-col items-center gap-4 px-8 py-12"
+     data-controller="journey"
+     data-action="action-button:activated->journey#beginJourney shelf:open@window->journey#closeOnOtherShelfOpen">
+  <%= render JourneyHeaderComponent.new(journey_started: false) %>
+  <%= render TabBarComponent.new(enabled: false) %>
+</div>

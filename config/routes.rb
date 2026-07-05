@@ -22,4 +22,10 @@ Rails.application.routes.draw do
   get "journey/locality", to: "journey#locality"
   get "journey/narrate",  to: "journey#narrate"
   get "journey/spot",     to: "journey#spot"
+
+  # Page-tab navigation shown once a journey has started, sharing the same
+  # header as the landing page above.
+  get "journey/overview",     to: "journey#overview"
+  get "journey/call_history", to: "journey#call_history"
+  get "journey/queue",        to: "journey#queue"
 end

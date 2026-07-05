@@ -1,0 +1,20 @@
+<nav data-testid="tab-bar" class="flex w-full max-w-xs border-b border-muted/20">
+  <% tabs.each do |tab| %>
+    <% if !enabled? %>
+      <span data-testid="tab-<%= tab[:key] %>"
+            class="flex-1 px-2 py-3 text-center text-sm border-b-2 font-medium border-transparent text-muted/40 cursor-not-allowed">
+        <%= tab[:label] %>
+      </span>
+    <% elsif tab[:active] %>
+      <a href="<%= tab[:path] %>" aria-current="page" data-testid="tab-<%= tab[:key] %>"
+         class="flex-1 px-2 py-3 text-center text-sm border-b-2 font-medium border-brand text-brand transition-colors">
+        <%= tab[:label] %>
+      </a>
+    <% else %>
+      <a href="<%= tab[:path] %>" data-testid="tab-<%= tab[:key] %>"
+         class="flex-1 px-2 py-3 text-center text-sm border-b-2 font-medium border-transparent text-muted transition-colors hover:text-brand hover:border-brand">
+        <%= tab[:label] %>
+      </a>
+    <% end %>
+  <% end %>
+</nav>

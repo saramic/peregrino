@@ -1,0 +1,269 @@
+<%# Mountain logomark with wordmark at the waterline %>
+<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg"
+     class="w-80 max-w-full" role="img" aria-label="Mountain range reflected in a lake, Peregrino wordmark at the horizon">
+  <defs>
+    <%# Fade reflections from waterline downward %>
+    <linearGradient id="reflFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="white" stop-opacity="1"/>
+      <stop offset="75%"  stop-color="white" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="reflMask">
+      <rect x="0" y="90" width="300" height="90" fill="url(#reflFade)"/>
+    </mask>
+
+    <%# Lapping water distortion for reflections — x freq low (broad side-to-side), y freq higher (ripple) %>
+    <filter id="waterRipple" x="-5%" width="110%">
+      <feTurbulence type="turbulence" baseFrequency="0.012 0.07" numOctaves="2" seed="3" result="noise">
+        <animate attributeName="baseFrequency"
+                 values="0.012 0.06; 0.012 0.10; 0.012 0.07; 0.012 0.06"
+                 dur="7s"
+                 repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4"
+                         xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <%# Back range — distant suggestion of ridgeline %>
+  <path fill="var(--color-muted)" fill-opacity="0.14"
+        d="M 0,90
+           C 20,90 45,85 68,78
+           C 82,74 94,65 115,63
+           C 136,61 148,68 172,66
+           C 196,64 215,65 238,67
+           C 258,69 278,78 300,82
+           L 300,90 Z"/>
+
+  <%# Middle range — second layer of depth %>
+  <path fill="var(--color-muted)" fill-opacity="0.32"
+        d="M 0,90
+           C 15,90 32,88 48,82
+           C 58,76 64,58 74,46
+           C 82,35 95,40 110,40
+           C 125,40 138,54 155,57
+           C 168,60 178,43 200,43
+           C 218,43 230,58 246,70
+           C 262,80 282,87 300,89
+           L 300,90 Z"/>
+
+  <%# Front range — main peaks, rounded like eroded sandstone %>
+  <path fill="var(--color-muted)" fill-opacity="0.65"
+        d="M 0,90
+           C 18,90 38,90 55,82
+           C 63,76 68,52 76,34
+           C 82,20 90,13 105,13
+           C 120,13 130,35 145,52
+           C 155,62 162,58 170,52
+           C 178,46 193,22 208,22
+           C 223,22 236,48 250,65
+           C 264,78 280,86 300,88
+           L 300,90 Z"/>
+
+  <%# Tree — perched on the right peak's shoulder, the falcon's landing spot %>
+  <g>
+    <rect x="223" y="26" width="2" height="9" fill="var(--color-muted)" fill-opacity="0.5"/>
+    <circle cx="224" cy="21" r="5.5" fill="var(--color-muted)" fill-opacity="0.55"/>
+    <circle cx="220" cy="24" r="4" fill="var(--color-muted)" fill-opacity="0.55"/>
+    <circle cx="228" cy="24" r="4" fill="var(--color-muted)" fill-opacity="0.55"/>
+  </g>
+
+  <%# Falcon — flies while the journey is loading, lands on the tree once
+      the story is ready. Hidden (idle) until overview_controller kicks off
+      the fetch chain (via falcon:fly/falcon:land window events). %>
+  <g data-journey-target="falcon" data-status="idle">
+    <path fill="var(--color-brand)" fill-opacity="0.95"
+          d="M 150,33
+             C 153,28 157,25 162,23
+             C 178,19 196,15 213,10
+             C 200,17 182,21 170,18
+             C 164,16 156,12 150,10
+             C 144,12 136,16 130,18
+             C 118,21 100,17 87,10
+             C 104,15 122,19 138,23
+             C 143,25 147,28 150,33
+             Z"/>
+  </g>
+
+  <%# Waterline %>
+  <line x1="0" y1="90" x2="300" y2="90"
+        stroke="var(--color-muted)" stroke-opacity="0.18" stroke-width="0.5"/>
+
+  <%# Reflections — same paths, flipped across y=90, water shimmer applied %>
+  <g mask="url(#reflMask)" filter="url(#waterRipple)">
+    <path fill="var(--color-muted)" fill-opacity="0.07"
+          transform="matrix(1,0,0,-1,0,180)"
+          d="M 0,90
+             C 20,90 45,85 68,78
+             C 82,74 94,65 115,63
+             C 136,61 148,68 172,66
+             C 196,64 215,65 238,67
+             C 258,69 278,78 300,82
+             L 300,90 Z"/>
+    <path fill="var(--color-muted)" fill-opacity="0.16"
+          transform="matrix(1,0,0,-1,0,180)"
+          d="M 0,90
+             C 15,90 32,88 48,82
+             C 58,76 64,58 74,46
+             C 82,35 95,40 110,40
+             C 125,40 138,54 155,57
+             C 168,60 178,43 200,43
+             C 218,43 230,58 246,70
+             C 262,80 282,87 300,89
+             L 300,90 Z"/>
+    <path fill="var(--color-muted)" fill-opacity="0.30"
+          transform="matrix(1,0,0,-1,0,180)"
+          d="M 0,90
+             C 18,90 38,90 55,82
+             C 63,76 68,52 76,34
+             C 82,20 90,13 105,13
+             C 120,13 130,35 145,52
+             C 155,62 162,58 170,52
+             C 178,46 193,22 208,22
+             C 223,22 236,48 250,65
+             C 264,78 280,86 300,88
+             L 300,90 Z"/>
+
+    <%# Reflected wordmark — flipped across y=90, faint %>
+    <text x="150" y="90"
+          transform="matrix(1,0,0,-1,0,180)"
+          text-anchor="middle"
+          dominant-baseline="alphabetic"
+          font-family="Georgia, 'Times New Roman', serif"
+          font-size="40"
+          letter-spacing="-0.5"
+          fill="var(--color-prose)"
+          fill-opacity="0.22">Peregrino</text>
+  </g>
+
+  <%# Subtle water shimmer lines %>
+  <line x1="25" y1="94"  x2="275" y2="94"  stroke="var(--color-muted)" stroke-opacity="0.06" stroke-width="0.5"/>
+  <line x1="45" y1="100" x2="255" y2="100" stroke="var(--color-muted)" stroke-opacity="0.04" stroke-width="0.5"/>
+
+  <%# Wordmark — alphabetic baseline on the waterline %>
+  <text x="150" y="88"
+        text-anchor="middle"
+        dominant-baseline="alphabetic"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-size="40"
+        letter-spacing="-0.5"
+        fill="var(--color-prose)"
+        data-testid="wordmark">Peregrino</text>
+</svg>
+
+<%# Tagline %>
+<p class="text-muted text-xs tracking-[0.25em] uppercase -mt-1">Nothing travels like a story</p>
+
+<%# Output mode toggle — vocal / text %>
+<button data-journey-target="outputToggle"
+        data-action="journey#toggleOutputMode"
+        data-mode="vocal"
+        title="Switch output mode"
+        class="group mt-1 inline-flex items-center gap-1.5 rounded-full border border-muted/30 px-3 py-1 text-xs text-muted/70 transition-colors hover:border-brand hover:text-brand">
+  <%# Speaker icon shown in vocal mode %>
+  <svg class="w-3 h-3 hidden group-data-[mode=vocal]:block" viewBox="0 0 14 14" fill="none"
+       stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <path d="M2 5h3l3-2.5v9L5 9H2z" stroke-linejoin="round"/>
+    <path d="M9 5a2.5 2.5 0 0 1 0 4" stroke-linecap="round"/>
+  </svg>
+  <%# Lines icon shown in text mode %>
+  <svg class="w-3 h-3 hidden group-data-[mode=text]:block" viewBox="0 0 14 14" fill="none"
+       stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <rect x="1.5" y="1.5" width="11" height="11" rx="1.5"/>
+    <path d="M3.5 4.5h7M3.5 7h7M3.5 9.5h4.5" stroke-linecap="round"/>
+  </svg>
+  <span class="hidden group-data-[mode=vocal]:inline">Vocal</span>
+  <span class="hidden group-data-[mode=text]:inline">Text</span>
+</button>
+
+<%# Interest shelf tab — optional, pick up to 3 to tailor the narrative. %>
+<%= render FolderTabComponent.new(
+      index: 0,
+      label: "Interests",
+      color: "var(--color-brand)",
+      data: { journey_target: "interestTab", action: "journey#toggleInterestShelf", testid: "interest-shelf-trigger", active: "false" },
+      aria: { label: "Tailor your journey" }
+    ) do |c| %>
+  <% c.with_icon do %>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+      <circle cx="10" cy="10" r="7"/>
+      <circle cx="10" cy="10" r="3.5"/>
+      <circle cx="10" cy="10" r="0.75" fill="currentColor" stroke="none"/>
+    </svg>
+  <% end %>
+<% end %>
+
+<%# Backdrop %>
+<div data-journey-target="interestOverlay"
+     data-action="click->journey#closeInterestShelf"
+     class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity">
+</div>
+
+<%# Shelf — slides in from the right, same idiom as the dev location picker %>
+<div data-journey-target="interestShelf"
+     class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xs flex-col bg-raised shadow-2xl transition-transform duration-300 translate-x-full">
+
+  <div class="flex shrink-0 items-center justify-between border-b border-muted/20 px-4 py-3">
+    <h2 class="text-sm font-semibold text-prose">Tailor your journey</h2>
+    <button data-action="journey#closeInterestShelf"
+            class="text-muted transition-colors hover:text-prose" aria-label="Close">
+      ✕
+    </button>
+  </div>
+
+  <div class="flex-1 overflow-y-auto px-4 py-6">
+    <p class="mb-4 text-center text-xs text-muted">Pick up to 3 things you'd like the story to lean into.</p>
+    <%= render InterestPickerComponent.new %>
+  </div>
+
+  <div class="shrink-0 border-t border-muted/10 px-4 py-3">
+    <button data-action="journey#closeInterestShelf"
+            data-testid="interest-shelf-done"
+            class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-canvas transition hover:brightness-110">
+      Done
+    </button>
+  </div>
+</div>
+
+<%# "What's that?" shelf — identify a nearby ship, aircraft or antenna %>
+<%= render SpotComponent.new %>
+
+<%# CTA %>
+<div data-journey-target="startControls" data-testid="start-button"
+     class="<%= 'hidden ' if start_controls_hidden? %>mt-2">
+  <%= render ActionButtonComponent.new(label: "Start") %>
+</div>
+
+<%# Audio controls — shown once a journey has started %>
+<div data-journey-target="audioControls" data-testid="audio-controls"
+     class="<%= 'hidden ' if audio_controls_hidden? %>mt-2">
+  <div class="flex items-center gap-3">
+
+    <%# Pause / Resume toggle %>
+    <button data-action="journey#togglePause"
+            class="inline-flex items-center gap-2 rounded-full border border-muted/50 px-5 py-2.5 text-sm text-muted transition-colors hover:border-brand hover:text-brand">
+      <svg data-journey-target="pauseIcon" viewBox="0 0 14 14" fill="currentColor"
+           class="<%= 'hidden ' if pause_icon_hidden? %>w-3.5 h-3.5" aria-hidden="true">
+        <rect x="2" y="1" width="3.5" height="12" rx="1"/>
+        <rect x="8.5" y="1" width="3.5" height="12" rx="1"/>
+      </svg>
+      <svg data-journey-target="playIcon" viewBox="0 0 14 14" fill="currentColor"
+           class="<%= 'hidden ' if play_icon_hidden? %>w-3.5 h-3.5" aria-hidden="true">
+        <path d="M3 1.5l9 5-9 5z"/>
+      </svg>
+      <span data-journey-target="pauseLabel"><%= pause_label %></span>
+    </button>
+
+    <%# Restart — navigates back to the landing page %>
+    <button data-action="journey#restart"
+            class="inline-flex items-center gap-2 rounded-full border border-muted/50 px-5 py-2.5 text-sm text-muted transition-colors hover:border-brand hover:text-brand">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"
+           class="w-3.5 h-3.5" aria-hidden="true">
+        <path d="M1 7a6 6 0 1 0 6-6" stroke-linecap="round"/>
+        <path d="M1 3v4h4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Restart
+    </button>
+
+  </div>
+</div>

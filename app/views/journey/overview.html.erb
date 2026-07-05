@@ -1,0 +1,10 @@
+<div class="min-h-screen bg-canvas flex flex-col items-center gap-4 px-8 py-12"
+     data-controller="journey overview"
+     data-action="shelf:open@window->journey#closeOnOtherShelfOpen
+                  falcon:fly@window->journey#onFalconFly
+                  falcon:land@window->journey#onFalconLand
+                  outputmode:change@window->overview#onOutputModeChange">
+  <%= render JourneyHeaderComponent.new(journey_started: true) %>
+  <%= render TabBarComponent.new(active: :overview) %>
+  <%= render OverviewComponent.new %>
+</div>

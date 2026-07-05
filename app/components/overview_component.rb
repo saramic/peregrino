@@ -1,39 +1,30 @@
 # frozen_string_literal: true
 
-class StartScreenComponent < ViewComponent::Base
-  STATES = %i[initial locating located proposed narrating paused].freeze
+# The Overview tab's content — the combined Location/Topic step, narrative
+# text, and next-topic chips. Reaching /journey/overview implies a journey
+# has already started, so there's no "initial" state here — the step list
+# is always shown.
+class OverviewComponent < ViewComponent::Base
+  STATES = %i[locating located proposed narrating paused].freeze
 
-  def initialize(preview_state: :initial, location_detail: nil, topic_detail: nil)
+  def initialize(preview_state: :locating, location_detail: nil, topic_detail: nil)
     @preview_state   = preview_state.to_sym
     @location_detail = location_detail || default_location_detail
     @topic_detail    = topic_detail    || default_topic_detail
   end
 
-  # Steps list
-  def steps_hidden?          = @preview_state == :initial
-
-  # CTA / audio controls
-  def start_controls_hidden? = %i[narrating paused].include?(@preview_state)
-  def audio_controls_hidden? = !start_controls_hidden?
-
   # Location & Topic — combined into one step, so the icon reflects the
   # whole location-then-locality resolution, not just GPS/IP resolving.
   def location_status
     case @preview_state
-    when :locating, :located                          then "active"
-    when :proposed, :narrating, :paused              then "done"
-    else                                                   "pending"
+    when :locating, :located             then "active"
+    when :proposed, :narrating, :paused  then "done"
+    else                                      "pending"
     end
   end
   def location_detail_hidden? = !%i[located proposed narrating paused].include?(@preview_state)
   def location_retry_hidden? = !%i[located proposed narrating paused].include?(@preview_state)
   def topic_detail_hidden? = !%i[proposed narrating paused].include?(@preview_state)
-
-  # Pause / Resume button
-  def paused?              = @preview_state == :paused
-  def pause_label          = paused? ? "Resume" : "Pause"
-  def pause_icon_hidden?   = paused?
-  def play_icon_hidden?    = !paused?
 
   private
 

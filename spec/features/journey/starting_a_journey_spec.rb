@@ -4,6 +4,8 @@ require "rails_helper"
 
 RSpec.feature "Starting a journey", :js do
   let(:start_screen) { Pages::StartScreen.new }
+  let(:overview_path) { Rails.application.routes.url_helpers.journey_overview_path }
+  let(:root_path) { Rails.application.routes.url_helpers.root_path }
 
   it "shows a start screen with a single call to action" do
     When "user visits the app" do
@@ -32,12 +34,16 @@ RSpec.feature "Starting a journey", :js do
       start_screen.start
     end
 
-    Then "the progress list appears" do
+    Then "the browser navigates to the Overview tab" do
+      expect(page).to have_current_path(overview_path)
+    end
+
+    And "the progress list appears" do
       expect(page).to have_css("[data-testid='journey-steps']")
     end
 
     And "the combined location/topic step completes with coordinates and locality" do
-      expect(page).to have_css("[data-journey-target='locationIcon'][data-status='done']")
+      expect(page).to have_css("[data-overview-target='locationIcon'][data-status='done']")
       expect(page).to have_text("-33.8688")
       expect(page).to have_text("Sydney")
     end
@@ -67,7 +73,7 @@ RSpec.feature "Starting a journey", :js do
     end
   end
 
-  it "fetches a narrative and queues audio after location is resolved" do
+  it "fetches a narrative, queues audio, and can fall back to text mode" do
     stub_narrative(
       place: "Sydney",
       summary: "Sydney is the capital city of New South Wales."
@@ -87,7 +93,7 @@ RSpec.feature "Starting a journey", :js do
     end
 
     Then "the combined location/topic step completes and shows the place name" do
-      expect(page).to have_css("[data-journey-target='locationIcon'][data-status='done']")
+      expect(page).to have_css("[data-overview-target='locationIcon'][data-status='done']")
       expect(page).to have_text("Sydney")
     end
 
@@ -95,15 +101,23 @@ RSpec.feature "Starting a journey", :js do
       expect(page).to have_css("[data-journey-target='falcon'][data-status='landed']")
     end
 
-    And "the narrative text is queued for speech" do
-      expect(page).to have_css("[data-controller='journey'][data-pending-narrative*='capital city']")
-    end
-
     And "the Start button is replaced by audio controls" do
       expect(page).to have_no_css("[data-testid='start-button']", visible: :visible)
       expect(page).to have_css("[data-testid='audio-controls']", visible: :visible)
       expect(page).to have_button("Pause")
       expect(page).to have_button("Restart")
+    end
+
+    When "user switches the output toggle to text mode" do
+      find("[data-journey-target='outputToggle']").click
+    end
+
+    Then "the queued narrative appears as text instead of speech" do
+      expect(page).to have_css(
+        "[data-overview-target='narrativeText']",
+        text: "capital city of New South Wales",
+        visible: :visible
+      )
     end
   end
 
@@ -146,7 +160,7 @@ RSpec.feature "Starting a journey", :js do
     end
   end
 
-  it "reloads the start screen when Restart is tapped" do
+  it "returns to the landing page when Restart is tapped" do
     stub_narrative(
       place: "Sydney",
       summary: "Sydney is the capital city of New South Wales."
@@ -170,10 +184,14 @@ RSpec.feature "Starting a journey", :js do
       click_button "Restart"
     end
 
-    Then "the start screen is shown again with no progress list" do
+    Then "the browser navigates back to the landing page" do
+      expect(page).to have_current_path(root_path)
+    end
+
+    And "the start screen is shown again with no progress list" do
       expect(page).to have_css("[data-testid='start-button']", visible: :visible)
       expect(page).to have_no_css("[data-testid='audio-controls']", visible: :visible)
-      expect(page).to have_no_css("[data-testid='journey-steps']", visible: :visible)
+      expect(page).to have_no_css("[data-testid='journey-steps']")
     end
   end
 
@@ -194,7 +212,7 @@ RSpec.feature "Starting a journey", :js do
     end
 
     Then "a Re-locate button appears alongside the coordinates" do
-      expect(page).to have_css("[data-journey-target='locationIcon'][data-status='done']")
+      expect(page).to have_css("[data-overview-target='locationIcon'][data-status='done']")
       expect(page).to have_button("Re-locate")
     end
 
@@ -203,7 +221,7 @@ RSpec.feature "Starting a journey", :js do
     end
 
     Then "the location step resolves again with a fresh position" do
-      expect(page).to have_css("[data-journey-target='locationIcon'][data-status='done']")
+      expect(page).to have_css("[data-overview-target='locationIcon'][data-status='done']")
       expect(page).to have_button("Re-locate")
     end
   end

@@ -4,6 +4,20 @@ class JourneyController < ApplicationController
   def start
   end
 
+  # Page-tab destinations shown once a journey has started — all three share
+  # the same header as the landing page above (JourneyHeaderComponent), with
+  # a TabBarComponent underneath. Overview hosts the location/topic step,
+  # narrative and next-topic chips; Call History and Queue are placeholders
+  # for another developer to build out.
+  def overview
+  end
+
+  def call_history
+  end
+
+  def queue
+  end
+
   def locate
     location = IpGeolocationService.call(ip: request.remote_ip)
     if location

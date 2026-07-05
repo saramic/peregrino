@@ -1,37 +1,23 @@
 import { Controller } from "@hotwired/stimulus";
+import { Turbo } from "@hotwired/turbo-rails";
 
-const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
 const OUTPUT_MODE_KEY = "peregrino:outputMode";
 const INTEREST_KEY = "peregrino:travellerInterests";
-const PREFERRED_VOICE_NAMES = ["Catherine", "Google English (Australia)"];
-// Sampled from apaiser's "Colours of Australia" stone swatch chart — same
-// palette as InterestPickerComponent::PALETTE. Cycled decoratively across
-// topic chips, not tied to any particular interest.
-const TOPIC_PALETTE = [
-  "#B36754", // Red Earth
-  "#AEAFA9", // Daintree Haze
-  "#E7E8E0", // Ghost Gum
-  "#4A574E", // Saltbush
-  "#656668", // Brolga Grey
-  "#111C28", // Mangrove
-];
 
+// The shared header — present on every page (landing + all three journey
+// tabs). Owns the falcon, output-mode toggle, interest shelf, and the
+// Start/Pause/Restart controls, since those all live in the header's own
+// markup regardless of which tab is active. The fetch chain that actually
+// drives the falcon and narrative lives in overview_controller.js; this
+// controller just relays across via window events (falcon:fly/falcon:land,
+// outputmode:change) the same way shelf mutual-exclusion already works.
 export default class extends Controller {
   static targets = [
-    "steps",
-    "locationIcon",
-    "locationDetail",
-    "locationRetry",
-    "topicDetail",
     "falcon",
-    "startControls",
-    "audioControls",
     "pauseIcon",
     "playIcon",
     "pauseLabel",
     "outputToggle",
-    "narrativeText",
-    "nextTopicsContainer",
     "interestButtons",
     "interestShelf",
     "interestOverlay",
@@ -40,17 +26,11 @@ export default class extends Controller {
 
   #paused = false;
   #textMode = false;
-  #lat = null;
-  #lng = null;
-  #place = null;
-  #lastNarrative = null;
-  #voices = [];
   #interests = new Set();
 
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
     this.#syncOutputToggle();
-    this.#loadVoices();
     this.#interests = new Set(
       (localStorage.getItem(INTEREST_KEY) || "")
         .split("")
@@ -60,30 +40,24 @@ export default class extends Controller {
     this.#syncInterestButtons();
   }
 
-  #loadVoices() {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    // Safari loads voices asynchronously — getVoices() returns [] until
-    // voiceschanged fires, so cache the list once it's ready.
-    this.#voices = synth.getVoices();
-    synth.addEventListener?.("voiceschanged", () => {
-      this.#voices = synth.getVoices();
-    });
+  // Unlock iOS Speech Synthesis while we're still inside the user gesture,
+  // then hand off to the Overview page — its own connect() kicks off the
+  // location→locality→narrate chain.
+  beginJourney() {
+    window.speechSynthesis?.cancel();
+    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
+    Turbo.visit("/journey/overview");
   }
 
   toggleOutputMode() {
     this.#textMode = !this.#textMode;
     localStorage.setItem(OUTPUT_MODE_KEY, this.#textMode ? "text" : "vocal");
     this.#syncOutputToggle();
-
-    const pending = this.element.dataset.pendingNarrative;
-    if (this.#textMode && pending) {
-      window.speechSynthesis?.cancel();
-      this.narrativeTextTarget.textContent = pending;
-      this.narrativeTextTarget.classList.remove("hidden");
-    } else if (!this.#textMode) {
-      this.narrativeTextTarget.classList.add("hidden");
-    }
+    window.dispatchEvent(
+      new CustomEvent("outputmode:change", {
+        detail: { textMode: this.#textMode },
+      }),
+    );
   }
 
   toggleInterest(event) {
@@ -127,23 +101,12 @@ export default class extends Controller {
     if (event.detail.source !== "interest") this.closeInterestShelf();
   }
 
-  locateUser() {
-    this.stepsTarget.classList.remove("hidden");
-    this.#setStatus(this.locationIconTarget, "active");
+  onFalconFly() {
     this.#setStatus(this.falconTarget, "flying");
-    // Unlock iOS Speech Synthesis while we're still inside the user gesture.
-    window.speechSynthesis?.cancel();
-    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
+  }
 
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => this.#show(coords.latitude, coords.longitude, "GPS"),
-        () => this.#tryIpGeolocation(),
-        { timeout: 20000 },
-      );
-    } else {
-      this.#tryIpGeolocation();
-    }
+  onFalconLand() {
+    this.#setStatus(this.falconTarget, "landed");
   }
 
   togglePause() {
@@ -163,234 +126,7 @@ export default class extends Controller {
 
   restart() {
     window.speechSynthesis?.cancel();
-    window.location.reload();
-  }
-
-  requestLocation() {
-    window.speechSynthesis?.cancel();
-    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
-
-    this.#setStatus(this.locationIconTarget, "active");
-    this.locationDetailTarget.classList.add("hidden");
-    this.locationRetryTarget.classList.add("hidden");
-    this.topicDetailTarget.classList.add("hidden");
-
-    this.#setStatus(this.falconTarget, "flying");
-
-    this.#lastNarrative = null;
-    this.startControlsTarget.classList.remove("hidden");
-    this.audioControlsTarget.classList.add("hidden");
-    this.narrativeTextTarget.classList.add("hidden");
-    this.#clearTopicButtons();
-
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => this.#show(coords.latitude, coords.longitude, "GPS"),
-        () => this.#tryIpGeolocation(),
-        { timeout: 20000 },
-      );
-    } else {
-      this.#tryIpGeolocation();
-    }
-  }
-
-  selectTopic(event) {
-    const topic = event.currentTarget.dataset.topic;
-    this.#clearTopicButtons();
-    this.narrativeTextTarget.classList.add("hidden");
-
-    // Show what they're about to hear right away, before the new
-    // narrative even arrives.
-    this.topicDetailTarget.textContent = topic;
-    this.topicDetailTarget.classList.remove("hidden");
-
-    this.#setStatus(this.falconTarget, "flying");
-
-    this.startControlsTarget.classList.add("hidden");
-    this.audioControlsTarget.classList.remove("hidden");
-
-    this.#fetchNarrative(
-      this.#lat,
-      this.#lng,
-      this.#place,
-      topic,
-      this.#lastNarrative,
-    );
-  }
-
-  async #tryIpGeolocation() {
-    try {
-      const res = await this.#timedFetch("/journey/locate", 5000);
-      const data = await res.json();
-      if (data.lat && data.lng) {
-        this.#show(data.lat, data.lng, "IP");
-      } else {
-        this.#fallback();
-      }
-    } catch {
-      this.#fallback();
-    }
-  }
-
-  #fallback() {
-    this.#show(MELBOURNE.lat, MELBOURNE.lng, "Melbourne default");
-  }
-
-  #show(lat, lng, source) {
-    this.#lat = lat;
-    this.#lng = lng;
-
-    // Icon stays "active" — the combined Location/Topic step isn't done
-    // until the locality lookup below finishes too.
-    this.locationDetailTarget.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}  ·  ${source}`;
-    this.locationDetailTarget.classList.remove("hidden");
-    this.locationRetryTarget.classList.remove("hidden");
-
-    this.#fetchLocality(lat, lng);
-  }
-
-  async #fetchLocality(lat, lng) {
-    try {
-      const res = await this.#timedFetch(
-        `/journey/locality?lat=${lat}&lng=${lng}`,
-        10000,
-      );
-      if (!res.ok) throw new Error("locality unavailable");
-      const data = await res.json();
-      if (!data.place) throw new Error("no place");
-
-      this.#place = data.place;
-      this.#setStatus(this.locationIconTarget, "done");
-      const interestLabels = this.#interestLabels();
-      this.topicDetailTarget.textContent = interestLabels
-        ? `${data.place}  ·  ${interestLabels}`
-        : data.place;
-      this.topicDetailTarget.classList.remove("hidden");
-
-      this.#fetchNarrative(lat, lng, data.place);
-    } catch {
-      // locality timed out or failed — skip topic, attempt narrate anyway
-      this.#setStatus(this.locationIconTarget, "done");
-      this.#fetchNarrative(lat, lng, null);
-    }
-  }
-
-  async #fetchNarrative(
-    lat,
-    lng,
-    place,
-    topic = null,
-    previousNarrative = null,
-  ) {
-    try {
-      const params = new URLSearchParams({ lat, lng });
-      if (place) params.set("place", place);
-      if (topic) params.set("topic", topic);
-      if (previousNarrative)
-        params.set("previous_narrative", previousNarrative);
-      if (this.#interests.size)
-        params.set("interests", Array.from(this.#interests).join(""));
-      const res = await this.#timedFetch(`/journey/narrate?${params}`, 30000);
-      if (!res.ok) {
-        this.#showNarrativeFallback(
-          "Couldn't fetch a story for this location. Try Re-locate as you move.",
-        );
-        return;
-      }
-      const data = await res.json();
-
-      this.#setStatus(this.falconTarget, "landed");
-
-      if (data.summary) {
-        this.#lastNarrative = data.summary;
-        this.#speak(data.summary);
-      } else {
-        this.#showNarrativeFallback(
-          `No story found near ${data.place || "your location"} — try a topic or keep moving.`,
-        );
-      }
-      this.#renderTopicButtons(data.next_topics || []);
-    } catch {
-      // narrate timed out or failed — land the falcon, user can restart
-      this.#setStatus(this.falconTarget, "landed");
-    }
-  }
-
-  #timedFetch(url, ms) {
-    const ctrl = new AbortController();
-    const id = setTimeout(() => ctrl.abort(), ms);
-    return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(id));
-  }
-
-  #speak(text) {
-    this.element.dataset.pendingNarrative = text;
-    this.startControlsTarget.classList.add("hidden");
-    this.audioControlsTarget.classList.remove("hidden");
-
-    if (this.#textMode) {
-      this.narrativeTextTarget.textContent = text;
-      this.narrativeTextTarget.classList.remove("hidden");
-      return;
-    }
-
-    try {
-      const utterance = new SpeechSynthesisUtterance(text);
-      const voice = this.#pickVoice();
-      if (voice) utterance.voice = voice;
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.volume = 1.0;
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      // SpeechSynthesis unavailable in this environment
-    }
-  }
-
-  #pickVoice() {
-    const live = window.speechSynthesis.getVoices();
-    const voices = live.length ? live : this.#voices;
-    return (
-      PREFERRED_VOICE_NAMES.map((name) =>
-        voices.find((v) => v.name === name),
-      ).find(Boolean) ??
-      voices.find((v) => v.lang === "en-AU") ??
-      null
-    );
-  }
-
-  #showNarrativeFallback(message) {
-    this.startControlsTarget.classList.add("hidden");
-    this.audioControlsTarget.classList.remove("hidden");
-    this.narrativeTextTarget.textContent = message;
-    this.narrativeTextTarget.classList.remove("hidden");
-    this.#setStatus(this.falconTarget, "landed");
-  }
-
-  #renderTopicButtons(topics) {
-    const container = this.nextTopicsContainerTarget;
-    container.innerHTML = "";
-    if (!topics.length) {
-      container.classList.add("hidden");
-      return;
-    }
-    topics.forEach((topic, index) => {
-      const btn = document.createElement("button");
-      btn.textContent = topic;
-      btn.dataset.topic = topic;
-      btn.dataset.action = "journey#selectTopic";
-      btn.className =
-        "rounded-full border px-3 py-1 text-xs text-muted transition-colors hover:border-brand hover:text-brand [border-color:var(--chip-border)] [background-color:var(--chip-bg)]";
-      const color = TOPIC_PALETTE[index % TOPIC_PALETTE.length];
-      btn.style.setProperty("--chip-border", `${color}66`);
-      btn.style.setProperty("--chip-bg", `${color}1f`);
-      container.appendChild(btn);
-    });
-    container.classList.remove("hidden");
-  }
-
-  #clearTopicButtons() {
-    this.nextTopicsContainerTarget.innerHTML = "";
-    this.nextTopicsContainerTarget.classList.add("hidden");
+    Turbo.visit("/");
   }
 
   #syncOutputToggle() {
@@ -409,20 +145,6 @@ export default class extends Controller {
         btn.dataset.selected = String(selected);
         btn.dataset.disabled = String(atCap && !selected);
       });
-  }
-
-  // Reads each selected interest's full label straight off the wheel's own
-  // aria-label, so the display text has a single source of truth rather
-  // than a second copy of the label strings living here.
-  #interestLabels() {
-    return Array.from(this.#interests)
-      .map((code) =>
-        document
-          .querySelector(`[data-interest="${code}"]`)
-          ?.getAttribute("aria-label"),
-      )
-      .filter(Boolean)
-      .join(", ");
   }
 
   #setStatus(el, status) {
