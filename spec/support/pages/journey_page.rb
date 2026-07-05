@@ -10,6 +10,7 @@ module Pages
     element :interest_shelf_trigger, "[data-testid='interest-shelf-trigger']"
     element :interest_shelf_done, "[data-testid='interest-shelf-done']"
     element :spot_shelf_trigger, "[data-testid='spot-shelf-trigger']"
+    element :about_shelf_trigger, "[data-testid='about-shelf-trigger']"
     element :snippet_toggle, "[data-testid='snippet-toggle']"
     element :tab_bar, "[data-testid='tab-bar']"
     element :tab_overview, "[data-testid='tab-overview']"
@@ -50,6 +51,11 @@ module Pages
 
     def spot(kind)
       find("[data-testid='spot-trigger-#{kind}']").click
+    end
+
+    def open_about_shelf
+      about_shelf_trigger.click
+      sleep SHELF_TRANSITION_SETTLE
     end
 
     def go_to_call_history

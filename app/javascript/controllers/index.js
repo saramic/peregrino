@@ -4,6 +4,9 @@
 
 import { application } from "./application"
 
+import AboutController from "./about_controller"
+application.register("about", AboutController)
+
 import ActionButtonController from "./action_button_controller"
 application.register("action-button", ActionButtonController)
 
