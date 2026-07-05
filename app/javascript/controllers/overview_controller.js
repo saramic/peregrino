@@ -3,6 +3,7 @@ import { Controller } from "@hotwired/stimulus";
 const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
 const OUTPUT_MODE_KEY = "peregrino:outputMode";
 const INTEREST_KEY = "peregrino:travellerInterests";
+const SNIPPET_KEY = "peregrino:snippetMode";
 const PREFERRED_VOICE_NAMES = ["Catherine", "Google English (Australia)"];
 // Sampled from apaiser's "Colours of Australia" stone swatch chart — same
 // palette as InterestPickerComponent::PALETTE. Cycled decoratively across
@@ -37,6 +38,7 @@ export default class extends Controller {
   #lastNarrative = null;
   #voices = [];
   #interests = new Set();
+  #snippets = false;
 
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
@@ -47,6 +49,7 @@ export default class extends Controller {
         .filter(Boolean)
         .slice(0, 3),
     );
+    this.#snippets = localStorage.getItem(SNIPPET_KEY) === "true";
 
     this.requestLocation();
   }
@@ -192,6 +195,7 @@ export default class extends Controller {
         params.set("previous_narrative", previousNarrative);
       if (this.#interests.size)
         params.set("interests", Array.from(this.#interests).join(""));
+      if (this.#snippets) params.set("snippet", "true");
       const res = await this.#timedFetch(`/journey/narrate?${params}`, 30000);
       if (!res.ok) {
         this.#showNarrativeFallback(

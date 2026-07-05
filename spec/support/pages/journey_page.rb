@@ -10,6 +10,7 @@ module Pages
     element :interest_shelf_trigger, "[data-testid='interest-shelf-trigger']"
     element :interest_shelf_done, "[data-testid='interest-shelf-done']"
     element :spot_shelf_trigger, "[data-testid='spot-shelf-trigger']"
+    element :snippet_toggle, "[data-testid='snippet-toggle']"
     element :tab_bar, "[data-testid='tab-bar']"
     element :tab_overview, "[data-testid='tab-overview']"
     element :tab_call_history, "[data-testid='tab-call_history']"
@@ -36,6 +37,10 @@ module Pages
 
     def select_interest(code)
       find("[data-interest='#{code}']").click
+    end
+
+    def toggle_snippet_mode
+      snippet_toggle.click
     end
 
     def open_spot_shelf

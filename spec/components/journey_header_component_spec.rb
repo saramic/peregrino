@@ -31,4 +31,10 @@ RSpec.describe JourneyHeaderComponent, type: :component do
     expect(page).to have_no_css("[data-journey-target='pauseIcon']:not(.hidden)")
     expect(page).to have_css("[data-journey-target='playIcon']:not(.hidden)")
   end
+
+  it "renders the Snippets toggle in the interest shelf, off by default" do
+    render_inline(described_class.new)
+
+    expect(page).to have_css("[data-testid='snippet-toggle'][role='switch'][aria-checked='false'][data-checked='false']")
+  end
 end

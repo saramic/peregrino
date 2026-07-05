@@ -46,5 +46,18 @@ RSpec.describe NarrativeAdapters::OpenAiAdapter do
       prompt = adapter.send(:build_prompt, [], [], [])
       expect(prompt).not_to include("especially interested")
     end
+
+    it "asks for the usual narration length by default" do
+      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney")
+      prompt = adapter.send(:build_prompt, [], [], [])
+      expect(prompt).to include("between 120 and 220 spoken words")
+    end
+
+    it "asks for a tight ~50-word snippet when snippet mode is on" do
+      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", snippet: true)
+      prompt = adapter.send(:build_prompt, [], [], [])
+      expect(prompt).to include("around 50 spoken words")
+      expect(prompt).not_to include("between 120 and 220 spoken words")
+    end
   end
 end

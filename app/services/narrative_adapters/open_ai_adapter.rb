@@ -29,11 +29,11 @@ module NarrativeAdapters
       "C" => "museums, archives, and how history gets preserved, catalogued, and passed down"
     }.freeze
 
-    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil)
-      new(lat:, lng:, place:, address:, topic:, previous_narrative:, interests:).call
+    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil, snippet: false)
+      new(lat:, lng:, place:, address:, topic:, previous_narrative:, interests:, snippet:).call
     end
 
-    def initialize(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil)
+    def initialize(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil, snippet: false)
       @lat                = lat
       @lng                = lng
       @place              = place
@@ -41,6 +41,7 @@ module NarrativeAdapters
       @topic              = topic
       @previous_narrative = previous_narrative
       @interests          = interests
+      @snippet            = snippet
     end
 
     def call
@@ -303,7 +304,7 @@ module NarrativeAdapters
         Do not invent facts.
         If uncertain, simply leave something out.
 
-        The narration should usually be between 120 and 220 spoken words.
+        #{length_instruction}
 
         At the end, generate 5 short topic suggestions that naturally continue
         the journey.
@@ -338,12 +339,21 @@ module NarrativeAdapters
       PROMPT
     end
 
+    def length_instruction
+      if @snippet
+        "Keep this to a tight snippet — around 50 spoken words, no more than 60. " \
+        "Get straight to the single most interesting thing, no throat-clearing."
+      else
+        "The narration should usually be between 120 and 220 spoken words."
+      end
+    end
+
     def openai_narrative(prompt)
       body = JSON.generate(
         model: MODEL,
         messages: [ { role: "user", content: prompt } ],
         response_format: { type: "json_object" },
-        max_tokens: 600,
+        max_tokens: @snippet ? 250 : 600,
         temperature: 0.7
       )
 

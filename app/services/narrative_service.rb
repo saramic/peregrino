@@ -6,8 +6,8 @@ class NarrativeService
     "wikipedia" => NarrativeAdapters::WikipediaAdapter
   }.freeze
 
-  def self.call(lat:, lng:, place: nil, address: nil, topic: nil, previous_narrative: nil, interests: nil, adapter: nil)
-    new(lat:, lng:, place:, address:, topic:, previous_narrative:, interests:, adapter:).call
+  def self.call(lat:, lng:, place: nil, address: nil, topic: nil, previous_narrative: nil, interests: nil, snippet: false, adapter: nil)
+    new(lat:, lng:, place:, address:, topic:, previous_narrative:, interests:, snippet:, adapter:).call
   end
 
   # Auto-selects OpenAI when OPENAI_API_KEY is present unless NARRATIVE_ADAPTER overrides.
@@ -18,7 +18,7 @@ class NarrativeService
     ADAPTERS.fetch(name, ADAPTERS["wikipedia"])
   end
 
-  def initialize(lat:, lng:, place: nil, address: nil, topic: nil, previous_narrative: nil, interests: nil, adapter: nil)
+  def initialize(lat:, lng:, place: nil, address: nil, topic: nil, previous_narrative: nil, interests: nil, snippet: false, adapter: nil)
     @lat                = lat
     @lng                = lng
     @place              = place
@@ -26,6 +26,7 @@ class NarrativeService
     @topic              = topic
     @previous_narrative = previous_narrative
     @interests          = interests
+    @snippet            = snippet
     @adapter            = adapter
   end
 
@@ -38,6 +39,6 @@ class NarrativeService
     @address   = locality[:address]
 
     adapter = @adapter || self.class.default_adapter
-    adapter.call(lat: @lat, lng: @lng, place: @place, address: @address, topic: @topic, previous_narrative: @previous_narrative, interests: @interests)
+    adapter.call(lat: @lat, lng: @lng, place: @place, address: @address, topic: @topic, previous_narrative: @previous_narrative, interests: @interests, snippet: @snippet)
   end
 end

@@ -9,23 +9,38 @@ module NarrativeAdapters
     OPEN_TIMEOUT   = 3
     READ_TIMEOUT   = 8
 
-    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil)
-      new(lat:, lng:, place:, address:).call
+    SNIPPET_WORD_LIMIT = 50
+
+    def self.call(lat:, lng:, place:, address: {}, topic: nil, previous_narrative: nil, interests: nil, snippet: false)
+      new(lat:, lng:, place:, address:, snippet:).call
     end
 
-    def initialize(lat:, lng:, place:, address: {})
+    def initialize(lat:, lng:, place:, address: {}, snippet: false)
       @lat     = lat
       @lng     = lng
       @place   = place
       @address = address || {}
+      @snippet = snippet
     end
 
     def call
       summary = wikipedia_summary(@place)
+      summary = truncate_to_snippet(summary) if @snippet
       { place: @place, summary:, next_topics: [] }
     end
 
     private
+
+    # Wikipedia's extract is already-written text, not something we can ask
+    # to be shorter — so a snippet just takes the leading ~50 words instead.
+    def truncate_to_snippet(text)
+      return text if text.blank?
+
+      words = text.split
+      return text if words.size <= SNIPPET_WORD_LIMIT
+
+      "#{words.first(SNIPPET_WORD_LIMIT).join(' ')}…"
+    end
 
     def wikipedia_summary(place)
       place_candidates(place).each do |candidate|

@@ -214,6 +214,25 @@
   <div class="flex-1 overflow-y-auto px-4 py-6">
     <p class="mb-4 text-center text-xs text-muted">Pick up to 3 things you'd like the story to lean into.</p>
     <%= render InterestPickerComponent.new %>
+
+    <%# Snippets — shortens narration to ~50 words instead of the usual
+        120-220. A storytelling-length preference, not tied to any one
+        interest, so it lives here rather than on the wheel. %>
+    <div class="mt-6 flex items-center justify-between gap-3 rounded-lg border border-muted/20 px-3 py-2.5">
+      <div>
+        <p class="text-sm text-prose">Snippets</p>
+        <p class="text-xs text-muted">Shorter, ~50-word stories</p>
+      </div>
+      <button data-journey-target="snippetToggle"
+              data-action="journey#toggleSnippetMode"
+              data-testid="snippet-toggle"
+              role="switch"
+              aria-checked="false"
+              data-checked="false"
+              class="group relative h-6 w-11 shrink-0 rounded-full border border-muted/30 bg-canvas transition-colors data-[checked=true]:border-brand">
+        <span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-muted transition-transform group-data-[checked=true]:translate-x-5 group-data-[checked=true]:bg-brand"></span>
+      </button>
+    </div>
   </div>
 
   <div class="shrink-0 border-t border-muted/10 px-4 py-3">

@@ -3,6 +3,7 @@ import { Turbo } from "@hotwired/turbo-rails";
 
 const OUTPUT_MODE_KEY = "peregrino:outputMode";
 const INTEREST_KEY = "peregrino:travellerInterests";
+const SNIPPET_KEY = "peregrino:snippetMode";
 
 // The shared header — present on every page (landing + all three journey
 // tabs). Owns the falcon, output-mode toggle, interest shelf, and the
@@ -22,11 +23,13 @@ export default class extends Controller {
     "interestShelf",
     "interestOverlay",
     "interestTab",
+    "snippetToggle",
   ];
 
   #paused = false;
   #textMode = false;
   #interests = new Set();
+  #snippets = false;
 
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
@@ -38,6 +41,8 @@ export default class extends Controller {
         .slice(0, 3),
     );
     this.#syncInterestButtons();
+    this.#snippets = localStorage.getItem(SNIPPET_KEY) === "true";
+    this.#syncSnippetToggle();
   }
 
   // Unlock iOS Speech Synthesis while we're still inside the user gesture,
@@ -76,6 +81,12 @@ export default class extends Controller {
       localStorage.removeItem(INTEREST_KEY);
     }
     this.#syncInterestButtons();
+  }
+
+  toggleSnippetMode() {
+    this.#snippets = !this.#snippets;
+    localStorage.setItem(SNIPPET_KEY, String(this.#snippets));
+    this.#syncSnippetToggle();
   }
 
   toggleInterestShelf() {
@@ -145,6 +156,12 @@ export default class extends Controller {
         btn.dataset.selected = String(selected);
         btn.dataset.disabled = String(atCap && !selected);
       });
+  }
+
+  #syncSnippetToggle() {
+    if (!this.hasSnippetToggleTarget) return;
+    this.snippetToggleTarget.dataset.checked = String(this.#snippets);
+    this.snippetToggleTarget.setAttribute("aria-checked", String(this.#snippets));
   }
 
   #setStatus(el, status) {

@@ -47,7 +47,8 @@ class JourneyController < ApplicationController
     topic              = params[:topic].presence
     previous_narrative = params[:previous_narrative].presence
     interests          = params[:interests].presence
-    result = NarrativeService.call(lat:, lng:, place:, topic:, previous_narrative:, interests:)
+    snippet            = ActiveModel::Type::Boolean.new.cast(params[:snippet]) || false
+    result = NarrativeService.call(lat:, lng:, place:, topic:, previous_narrative:, interests:, snippet:)
     if result
       render json: result
     else
