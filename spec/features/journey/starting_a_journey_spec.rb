@@ -21,6 +21,19 @@ RSpec.feature "Starting a journey", :js do
   it "shows a progress list with step states after tapping Start" do
     stub_ip_geolocation(lat: -33.8688, lng: 151.2093)
     stub_locality(place: "Sydney")
+    # Delays the (stubbed) narrative response. Without this, the real
+    # NarrativeService hits a live LLM/Wikipedia API — how fast (or how fast
+    # it *fails*, e.g. with no network access in CI) that resolves decides
+    # whether the falcon is still "flying" by the time we check, making the
+    # assertion below flaky. A plain instant stub swaps one race for
+    # another: it resolves the whole chain faster than Capybara's own
+    # WebDriver round trips for the preceding assertions, so the falcon can
+    # already be "landed" before we get to look. A deliberate, generous
+    # delay keeps it "flying" for a window we can reliably observe either way.
+    allow(NarrativeService).to receive(:call) do
+      sleep 1.5
+      { place: "Sydney", summary: "Sydney is the capital city of New South Wales.", next_topics: [] }
+    end
 
     When "user visits the app" do
       start_screen.load
@@ -42,14 +55,14 @@ RSpec.feature "Starting a journey", :js do
       expect(page).to have_css("[data-testid='journey-steps']")
     end
 
+    And "the falcon is flying while data loads" do
+      expect(page).to have_css("[data-journey-target='falcon'][data-status='flying']")
+    end
+
     And "the combined location/topic step completes with coordinates and locality" do
       expect(page).to have_css("[data-overview-target='locationIcon'][data-status='done']")
       expect(page).to have_text("-33.8688")
       expect(page).to have_text("Sydney")
-    end
-
-    And "the falcon is flying while data loads" do
-      expect(page).to have_css("[data-journey-target='falcon'][data-status='flying']")
     end
   end
 
