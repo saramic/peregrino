@@ -19,10 +19,12 @@ module NarrativeAdapters
     READ_TIMEOUT_GEO    = 8
 
     INTEREST_FRAGMENTS = {
-      "R" => "engineering feats, geology, the natural landscape, and how things are built",
+      "N" => "geology, the natural landscape, wildlife, and the environment",
+      "G" => "engineering feats, infrastructure, and how things are built",
       "I" => "science, natural phenomena, archaeology, and the mysteries of how things came to be",
       "A" => "art, architecture, design, and creative expression",
       "S" => "community and cultural history, Aboriginal and indigenous history, and the people who shaped this place",
+      "T" => "the overlooked contributions of women and minority communities, quirky local characters, geek and hobbyist culture, and the area's more colourful, rebellious side",
       "E" => "industry, trade, exploration, and the ambitious figures who built things here",
       "C" => "museums, archives, and how history gets preserved, catalogued, and passed down"
     }.freeze

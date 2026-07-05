@@ -8,11 +8,11 @@ class Components::InterestPickerComponentPreview < Lookbook::Preview
 
   # A couple selected — border/text highlight visible
   def some_selected
-    render InterestPickerComponent.new(selected: %w[R S])
+    render InterestPickerComponent.new(selected: %w[N S])
   end
 
   # At the 3-cap — remaining pills dimmed and unclickable
   def at_cap
-    render InterestPickerComponent.new(selected: %w[R I A])
+    render InterestPickerComponent.new(selected: %w[N I A])
   end
 end

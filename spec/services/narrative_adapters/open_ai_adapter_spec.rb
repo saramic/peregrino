@@ -5,9 +5,9 @@ require "rails_helper"
 RSpec.describe NarrativeAdapters::OpenAiAdapter do
   describe "#build_prompt" do
     it "biases the prompt toward a single selected interest" do
-      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", interests: "R")
+      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", interests: "N")
       prompt = adapter.send(:build_prompt, [], [], [])
-      expect(prompt).to include("engineering feats, geology")
+      expect(prompt).to include("geology, the natural landscape")
     end
 
     it "combines two selected interests" do
@@ -15,21 +15,21 @@ RSpec.describe NarrativeAdapters::OpenAiAdapter do
       prompt = adapter.send(:build_prompt, [], [], [])
       expect(prompt).to include("community and cultural history")
       expect(prompt).to include("art, architecture, design")
-      expect(prompt).not_to include("engineering feats, geology")
+      expect(prompt).not_to include("geology, the natural landscape")
     end
 
     it "combines three selected interests" do
-      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", interests: "RIE")
+      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", interests: "NIE")
       prompt = adapter.send(:build_prompt, [], [], [])
-      expect(prompt).to include("engineering feats, geology")
+      expect(prompt).to include("geology, the natural landscape")
       expect(prompt).to include("science, natural phenomena")
       expect(prompt).to include("industry, trade, exploration")
     end
 
     it "honors only the first three interests when more are passed" do
-      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", interests: "RIEA")
+      adapter = described_class.new(lat: -33.87, lng: 151.21, place: "Sydney", interests: "NIEA")
       prompt = adapter.send(:build_prompt, [], [], [])
-      expect(prompt).to include("engineering feats, geology")
+      expect(prompt).to include("geology, the natural landscape")
       expect(prompt).to include("science, natural phenomena")
       expect(prompt).to include("industry, trade, exploration")
       expect(prompt).not_to include("art, architecture, design")

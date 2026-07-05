@@ -2,10 +2,12 @@
 
 class InterestPickerComponent < ViewComponent::Base
   INTERESTS = {
-    "R" => "Nature & Engineering",
+    "N" => "Nature",
+    "G" => "Engineering",
     "I" => "Science & Discovery",
     "A" => "Art & Design",
     "S" => "People & Culture",
+    "T" => "Trailblazers & Rebels",
     "E" => "Industry & Enterprise",
     "C" => "Heritage & Preservation"
   }.freeze
@@ -17,24 +19,29 @@ class InterestPickerComponent < ViewComponent::Base
   SALTBUSH      = "#4A574E"
   BROLGA_GREY   = "#656668"
   MANGROVE      = "#111C28"
+  BLUESTONE     = "#3D5A6C"
+  DESERT_ROSE   = "#8B5A6B"
 
   PALETTE = {
-    "R" => RED_EARTH,
+    "N" => RED_EARTH,
+    "G" => DESERT_ROSE,
     "I" => DAINTREE_HAZE,
     "A" => GHOST_GUM,
     "S" => SALTBUSH,
+    "T" => BLUESTONE,
     "E" => BROLGA_GREY,
     "C" => MANGROVE
   }.freeze
 
   # Labels sit outside the circle (LABEL_RADIUS > RADIUS) so long two-line
   # labels have flat, unconstrained space instead of fighting a tapering
-  # 60° wedge for room.
-  RADIUS          = 85
-  CENTER          = 170
-  LABEL_RADIUS    = 118
+  # wedge for room — LABEL_RADIUS - RADIUS is the clearance band between
+  # the circle's edge and the nearest label text.
+  RADIUS          = 80
+  CENTER          = 200
+  LABEL_RADIUS    = 132
   EXPLODE_PX      = 7
-  WEDGE_ANGLE_DEG = 60
+  WEDGE_ANGLE_DEG = 360.0 / INTERESTS.size
 
   def initialize(selected: [])
     @selected = Array(selected)
@@ -56,19 +63,30 @@ class InterestPickerComponent < ViewComponent::Base
     label_point = point_on_circle(LABEL_RADIUS, mid_deg)
     explode     = point_on_circle(EXPLODE_PX, mid_deg, origin: 0)
 
-    first_word, second_word = INTERESTS.fetch(code).split(" & ")
-
     {
       code:        code,
       color:       PALETTE.fetch(code),
       path_d:      "M #{CENTER},#{CENTER} L #{start_point.join(',')} A #{RADIUS},#{RADIUS} 0 0,1 #{end_point.join(',')} Z",
       label_x:     label_point[0],
       label_y:     label_point[1],
-      label_lines: [ first_word, "& #{second_word}" ],
+      label_rows:  label_rows(INTERESTS.fetch(code)),
       explode_tx:  explode[0],
       explode_ty:  explode[1],
       aria_label:  INTERESTS.fetch(code)
     }
+  end
+
+  # Two-word labels ("Art & Design") wrap onto two lines straddling the
+  # label point; single-word labels ("Nature") just sit centred on it —
+  # each row pairs its text with the tspan dy that positions it.
+  def label_rows(label)
+    return [ { text: label, dy: "0" } ] unless label.include?(" & ")
+
+    first_word, second_word = label.split(" & ")
+    [
+      { text: first_word,          dy: "-0.5em" },
+      { text: "& #{second_word}",  dy: "1.15em" }
+    ]
   end
 
   def point_on_circle(radius, angle_deg, origin: CENTER)

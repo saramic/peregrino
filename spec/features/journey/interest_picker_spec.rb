@@ -21,9 +21,9 @@ RSpec.feature "Choosing traveller interests", :js do
       stub_speech_synthesis
     end
 
-    And "user opens the interest shelf and selects Nature & Engineering then People & Culture" do
+    And "user opens the interest shelf and selects Nature then People & Culture" do
       start_screen.open_interest_shelf
-      start_screen.select_interest("R")
+      start_screen.select_interest("N")
       start_screen.select_interest("S")
       start_screen.close_interest_shelf
     end
@@ -34,7 +34,7 @@ RSpec.feature "Choosing traveller interests", :js do
 
     Then "the narrative service is called with both interests in selection order" do
       expect(page).to have_css("[data-journey-target='falcon'][data-status='landed']")
-      expect(NarrativeService).to have_received(:call).with(hash_including(interests: "RS"))
+      expect(NarrativeService).to have_received(:call).with(hash_including(interests: "NS"))
     end
   end
 
@@ -69,21 +69,21 @@ RSpec.feature "Choosing traveller interests", :js do
       start_screen.load
     end
 
-    And "user opens the interest shelf and selects Nature & Engineering" do
+    And "user opens the interest shelf and selects Nature" do
       start_screen.open_interest_shelf
-      start_screen.select_interest("R")
+      start_screen.select_interest("N")
     end
 
-    Then "the Nature & Engineering pill shows as selected" do
-      expect(page).to have_css("[data-interest='R'][data-selected='true']")
+    Then "the Nature pill shows as selected" do
+      expect(page).to have_css("[data-interest='N'][data-selected='true']")
     end
 
-    When "user taps the Nature & Engineering pill again" do
-      start_screen.select_interest("R")
+    When "user taps the Nature pill again" do
+      start_screen.select_interest("N")
     end
 
-    Then "the Nature & Engineering pill is deselected" do
-      expect(page).to have_css("[data-interest='R'][data-selected='false']")
+    Then "the Nature pill is deselected" do
+      expect(page).to have_css("[data-interest='N'][data-selected='false']")
     end
   end
 
@@ -94,13 +94,13 @@ RSpec.feature "Choosing traveller interests", :js do
 
     And "user opens the interest shelf and selects three interests" do
       start_screen.open_interest_shelf
-      start_screen.select_interest("R")
+      start_screen.select_interest("N")
       start_screen.select_interest("I")
       start_screen.select_interest("A")
     end
 
     Then "the three selected pills are marked selected" do
-      expect(page).to have_css("[data-interest='R'][data-selected='true']")
+      expect(page).to have_css("[data-interest='N'][data-selected='true']")
       expect(page).to have_css("[data-interest='I'][data-selected='true']")
       expect(page).to have_css("[data-interest='A'][data-selected='true']")
     end

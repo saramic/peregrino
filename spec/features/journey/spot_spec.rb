@@ -101,7 +101,9 @@ RSpec.feature "Spotting a nearby ship, aircraft or antenna", :js do
     end
 
     Then "the interest shelf tab is active" do
-      expect(page).to have_css("[data-testid='interest-shelf-trigger'][data-active='true']")
+      # The active tab slides fully off-screen so it stops covering its own
+      # open shelf — check the state via its data attribute, not visibility.
+      expect(page).to have_css("[data-testid='interest-shelf-trigger'][data-active='true']", visible: :all)
     end
 
     When "user opens the spot shelf" do

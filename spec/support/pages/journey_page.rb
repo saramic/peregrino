@@ -19,8 +19,15 @@ module Pages
       start_button.click
     end
 
+    # The shelf slides in over a 300ms CSS transition — clicking a wedge
+    # before it settles hands Selenium a moving target, and its coordinate
+    # click can land just outside a wedge's polygon (more likely now that
+    # there are more, narrower wedges). Waiting it out avoids that flake.
+    SHELF_TRANSITION_SETTLE = 0.4
+
     def open_interest_shelf
       interest_shelf_trigger.click
+      sleep SHELF_TRANSITION_SETTLE
     end
 
     def close_interest_shelf
@@ -33,6 +40,7 @@ module Pages
 
     def open_spot_shelf
       spot_shelf_trigger.click
+      sleep SHELF_TRANSITION_SETTLE
     end
 
     def spot(kind)

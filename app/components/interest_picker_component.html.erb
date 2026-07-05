@@ -1,4 +1,4 @@
-<svg data-journey-target="interestButtons" viewBox="0 0 340 340" class="w-72 mx-auto" role="group" aria-label="Traveller interests">
+<svg data-journey-target="interestButtons" viewBox="0 0 400 400" class="w-72 mx-auto" role="group" aria-label="Traveller interests">
   <% wedges.each do |wedge| %>
     <path d="<%= wedge[:path_d] %>"
           fill="<%= wedge[:color] %>"
@@ -22,8 +22,9 @@
           fill="var(--color-prose)"
           aria-hidden="true"
           class="text-[13px] font-medium pointer-events-none select-none">
-      <tspan x="<%= wedge[:label_x] %>" dy="-0.5em"><%= wedge[:label_lines][0] %></tspan>
-      <tspan x="<%= wedge[:label_x] %>" dy="1.15em"><%= wedge[:label_lines][1] %></tspan>
+      <% wedge[:label_rows].each do |row| %>
+        <tspan x="<%= wedge[:label_x] %>" dy="<%= row[:dy] %>"><%= row[:text] %></tspan>
+      <% end %>
     </text>
   <% end %>
 </svg>
