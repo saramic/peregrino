@@ -26,7 +26,7 @@ module Pages
     # before it settles hands Selenium a moving target, and its coordinate
     # click can land just outside a wedge's polygon (more likely now that
     # there are more, narrower wedges). Waiting it out avoids that flake.
-    SHELF_TRANSITION_SETTLE = 0.4
+    SHELF_TRANSITION_SETTLE = 0.7
 
     def open_interest_shelf
       interest_shelf_trigger.click
