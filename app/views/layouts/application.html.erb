@@ -6,6 +6,22 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Peregrino">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="description" content="<%= content_for(:description) || "Nothing travels like a story" %>">
+
+    <%# Open Graph / Twitter card — shown as the link preview when sharing Peregrino %>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Peregrino">
+    <meta property="og:title" content="<%= content_for(:title) || "Peregrino" %>">
+    <meta property="og:description" content="<%= content_for(:description) || "Nothing travels like a story" %>">
+    <meta property="og:url" content="<%= request.base_url %><%= request.path %>">
+    <meta property="og:image" content="<%= "#{request.base_url}/og-image.png" %>">
+    <meta property="og:image:width" content="620">
+    <meta property="og:image:height" content="492">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<%= content_for(:title) || "Peregrino" %>">
+    <meta name="twitter:description" content="<%= content_for(:description) || "Nothing travels like a story" %>">
+    <meta name="twitter:image" content="<%= "#{request.base_url}/og-image.png" %>">
+
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
