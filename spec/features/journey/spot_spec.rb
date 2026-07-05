@@ -91,7 +91,7 @@ RSpec.feature "Spotting a nearby ship, aircraft or antenna", :js do
     end
   end
 
-  it "closes the interest shelf when the spot shelf is opened" do
+  it "hides every tab while the interest shelf is open, and restores them on close" do
     When "user visits the app" do
       start_screen.load
     end
@@ -100,18 +100,22 @@ RSpec.feature "Spotting a nearby ship, aircraft or antenna", :js do
       start_screen.open_interest_shelf
     end
 
-    Then "the interest shelf tab is active" do
-      # The active tab slides fully off-screen so it stops covering its own
-      # open shelf — check the state via its data attribute, not visibility.
+    Then "the interest shelf tab is active, and every tab is unclickable" do
+      # Tabs slide fully off-screen so none of them cover the open shelf's
+      # content — check the state via its data attribute, not visibility.
       expect(page).to have_css("[data-testid='interest-shelf-trigger'][data-active='true']", visible: :all)
+      expect { find("[data-testid='spot-shelf-trigger']", visible: :all).click }
+        .to raise_error(Selenium::WebDriver::Error::ElementNotInteractableError)
     end
 
-    When "user opens the spot shelf" do
-      start_screen.open_spot_shelf
+    When "user closes the interest shelf" do
+      start_screen.close_interest_shelf
     end
 
-    Then "the interest shelf tab is no longer active" do
+    Then "the tabs are clickable again, and opening Spot works" do
       expect(page).to have_css("[data-testid='interest-shelf-trigger'][data-active='false']")
+      start_screen.open_spot_shelf
+      expect(page).to have_css("[data-testid='spot-shelf-trigger'][data-active='true']", visible: :all)
     end
   end
 end

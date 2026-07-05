@@ -38,3 +38,14 @@
   75%  { transform: translate(-5px, -18px) scale(0.35) rotate(0deg); }
   100% { transform: translate(-40px, -10px) scale(0.35) rotate(-2deg); }
 }
+
+/* Folder tabs (Interests/Spot/Location/About) sit fixed on the same right
+   edge as the shelves they open. Without this, an open shelf still shows
+   every tab stacked on top of it, clipping its content — so whenever any
+   shelf is open, every tab slides fully out of the way instead. Closing
+   the shelf (its own X/Done button, or the backdrop) is the only way back
+   to the tab row while one is open. */
+:root:has(.shelf-panel:not(.translate-x-full)) .folder-tab {
+  transform: translateX(150%);
+  pointer-events: none;
+}

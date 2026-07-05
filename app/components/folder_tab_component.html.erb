@@ -1,8 +1,7 @@
 <%= tag.button(**@attrs, style: style,
-      class: "fixed right-0 z-[60] flex h-24 w-9 flex-col items-center justify-center gap-1.5
+      class: "folder-tab fixed right-0 z-[60] flex h-24 w-9 flex-col items-center justify-center gap-1.5
               rounded-l-lg border border-r-0 border-muted/30 text-canvas shadow-lg
-              transition-[filter,transform] duration-300 hover:brightness-110 active:brightness-95
-              data-[active=true]:[transform:translateX(150%)] data-[active=true]:pointer-events-none") do %>
+              transition-[filter,transform] duration-300 hover:brightness-110 active:brightness-95") do %>
   <% if icon? %>
     <span class="[&>svg]:h-4 [&>svg]:w-4" aria-hidden="true"><%= icon %></span>
   <% end %>
