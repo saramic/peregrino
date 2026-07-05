@@ -183,7 +183,10 @@ export default class extends Controller {
   #syncSnippetToggle() {
     if (!this.hasSnippetToggleTarget) return;
     this.snippetToggleTarget.dataset.checked = String(this.#snippets);
-    this.snippetToggleTarget.setAttribute("aria-checked", String(this.#snippets));
+    this.snippetToggleTarget.setAttribute(
+      "aria-checked",
+      String(this.#snippets),
+    );
   }
 
   #setStatus(el, status) {

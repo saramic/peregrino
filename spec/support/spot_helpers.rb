@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module SpotHelpers
-  def stub_spot(kind:, summary:, distance_m: 500, **fields)
-    allow(SpotterService).to receive(:call).and_return({ kind:, distance_m:, summary:, **fields })
+  def stub_spot(kind:, distance_m: 500, **fields)
+    allow(SpotterService).to receive(:call).and_return([ { kind:, distance_m:, **fields } ])
   end
 
   def stub_spot_unavailable

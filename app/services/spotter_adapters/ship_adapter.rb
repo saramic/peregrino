@@ -11,6 +11,7 @@ module SpotterAdapters
     STREAM_URL           = "wss://stream.aisstream.io/v0/stream"
     RADIUS_M             = 3_000
     LISTEN_SECONDS       = 8
+    MAX_CANDIDATES       = 5
     METRES_PER_DEGREE_LAT = 111_320.0
 
     def self.call(lat:, lng:)
@@ -28,9 +29,10 @@ module SpotterAdapters
       return nil unless ENV["AISSTREAM_API_KEY"].present?
 
       listen
-      nearest = @candidates.values.min_by { |c| c[:distance_m] }
-      return nil unless nearest && nearest[:distance_m] <= RADIUS_M
-      nearest
+      @candidates.values
+        .select { |c| c[:distance_m] <= RADIUS_M }
+        .sort_by { |c| c[:distance_m] }
+        .first(MAX_CANDIDATES)
     rescue => e
       Rails.logger.error { "[ShipAdapter] #{e.class}: #{e.message}" }
       nil

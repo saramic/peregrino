@@ -5,8 +5,8 @@ require "rails_helper"
 RSpec.feature "Spotting a nearby ship, aircraft or antenna", :js do
   let(:start_screen) { Pages::StartScreen.new }
 
-  it "shows the narrated result for the kind the traveller picked" do
-    stub_spot(kind: "ship", name: "PILOT 18", summary: "That's a harbour pilot boat.", distance_m: 1372)
+  it "shows spotted candidates for the kind the traveller picked" do
+    stub_spot(kind: "ship", name: "PILOT 18", distance_m: 1372)
 
     When "user visits the app" do
       start_screen.load
@@ -21,16 +21,15 @@ RSpec.feature "Spotting a nearby ship, aircraft or antenna", :js do
       start_screen.spot("ship")
     end
 
-    Then "the narrated result is shown" do
+    Then "the spotted candidate is shown" do
       expect(page).to have_css("[data-testid='spot-result']")
       expect(page).to have_css("[data-spot-target='resultName']", text: "PILOT 18")
-      expect(page).to have_css("[data-spot-target='resultSummary']", text: "That's a harbour pilot boat.")
       expect(SpotterService).to have_received(:call).with(lat: -33.8688, lng: 151.2093, kind: "ship")
     end
   end
 
   it "requests the antenna kind when the Radio antenna button is tapped" do
-    stub_spot(kind: "antenna", name: "Castlereagh King MC", summary: "A registered radio site.")
+    stub_spot(kind: "antenna", name: "Castlereagh King MC")
 
     When "user visits the app" do
       start_screen.load
@@ -48,6 +47,28 @@ RSpec.feature "Spotting a nearby ship, aircraft or antenna", :js do
     Then "the antenna kind is requested" do
       expect(page).to have_css("[data-testid='spot-result']")
       expect(SpotterService).to have_received(:call).with(lat: -33.8688, lng: 151.2093, kind: "antenna")
+    end
+  end
+
+  it "queues a spotted candidate for later playback" do
+    stub_spot(kind: "ship", name: "PILOT 18", distance_m: 1372)
+
+    When "user visits the app" do
+      start_screen.load
+    end
+
+    And "the browser grants GPS" do
+      grant_browser_geolocation(lat: -33.8688, lng: 151.2093)
+    end
+
+    And "user opens the spot shelf, taps Ship, then queues the result" do
+      start_screen.open_spot_shelf
+      start_screen.spot("ship")
+      start_screen.queue_next_spot_result
+    end
+
+    Then "the result row is marked as queued" do
+      expect(page).to have_css("[data-testid='spot-result'][data-queued='true']")
     end
   end
 

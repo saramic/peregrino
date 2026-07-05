@@ -22,6 +22,7 @@ Rails.application.routes.draw do
   get "journey/locality", to: "journey#locality"
   get "journey/narrate",  to: "journey#narrate"
   get "journey/spot",     to: "journey#spot"
+  post "journey/spot/narrate", to: "journey#narrate_spot"
 
   # Page-tab navigation shown once a journey has started, sharing the same
   # header as the landing page above.

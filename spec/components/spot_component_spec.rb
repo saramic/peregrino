@@ -31,11 +31,11 @@ RSpec.describe SpotComponent, type: :component do
     expect(page).to have_no_css("[data-spot-target='status'].hidden")
   end
 
-  it "shows a result when previewing the result state" do
+  it "shows results when previewing the result state" do
     render_inline(described_class.new(preview_state: :result))
 
-    expect(page).to have_css("[data-testid='spot-result']")
-    expect(page).to have_no_css("[data-spot-target='result'].hidden")
+    expect(page).to have_css("[data-testid='spot-result']", count: 2)
+    expect(page).to have_no_css("[data-spot-target='resultList'].hidden")
     expect(page).to have_css("[data-spot-target='resultName']", text: "PILOT 18")
   end
 

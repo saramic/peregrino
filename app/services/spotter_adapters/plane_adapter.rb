@@ -12,6 +12,7 @@ module SpotterAdapters
     OPEN_TIMEOUT = 5
     READ_TIMEOUT = 10
     RADIUS_M     = 15_000
+    MAX_CANDIDATES = 5
     METRES_PER_DEGREE_LAT = 111_320.0
     TOKEN_CACHE_KEY       = "opensky_access_token"
 
@@ -33,9 +34,10 @@ module SpotterAdapters
       states = fetch_states(token)
       return nil if states.blank?
 
-      nearest = states.filter_map { |state| build_candidate(state) }.min_by { |c| c[:distance_m] }
-      return nil unless nearest && nearest[:distance_m] <= RADIUS_M
-      nearest
+      states.filter_map { |state| build_candidate(state) }
+        .select { |c| c[:distance_m] <= RADIUS_M }
+        .sort_by { |c| c[:distance_m] }
+        .first(MAX_CANDIDATES)
     rescue => e
       Rails.logger.error { "[PlaneAdapter] #{e.class}: #{e.message}" }
       nil

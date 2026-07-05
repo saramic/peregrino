@@ -6,8 +6,9 @@ module SpotterAdapters
   # with its most prominent registered transmitters (service, frequency,
   # power, antenna kind and height).
   class AntennaAdapter
-    RADIUS_M    = 1_500
-    MAX_DEVICES = 5
+    RADIUS_M       = 1_500
+    MAX_DEVICES    = 5
+    MAX_CANDIDATES = 5
 
     def self.call(lat:, lng:)
       new(lat:, lng:).call
@@ -19,12 +20,11 @@ module SpotterAdapters
     end
 
     def call
-      nearest = RadiocommsSite.near(lat: @lat, lng: @lng, radius_m: RADIUS_M)
+      RadiocommsSite.near(lat: @lat, lng: @lng, radius_m: RADIUS_M)
         .filter_map { |site| build_candidate(site) }
-        .min_by { |candidate| candidate[:distance_m] }
-
-      return nil unless nearest && nearest[:distance_m] <= RADIUS_M
-      nearest
+        .select { |candidate| candidate[:distance_m] <= RADIUS_M }
+        .sort_by { |candidate| candidate[:distance_m] }
+        .first(MAX_CANDIDATES)
     rescue => e
       Rails.logger.error { "[AntennaAdapter] #{e.class}: #{e.message}" }
       nil

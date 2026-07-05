@@ -250,6 +250,9 @@
 <%# "About" shelf — why Peregrino exists %>
 <%= render AboutComponent.new %>
 
+<%# Playback queue shelf — what's queued to be spoken next, and history %>
+<%= render QueueComponent.new %>
+
 <%# CTA %>
 <div data-journey-target="startControls" data-testid="start-button"
      class="<%= 'hidden ' if start_controls_hidden? %>mt-2">

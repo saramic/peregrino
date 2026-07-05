@@ -8,19 +8,29 @@ RSpec.describe SpotterAdapters::AntennaAdapter do
 
       result = described_class.call(lat: -33.8700, lng: 151.2100)
 
-      expect(result).to include(kind: "antenna", name: "Nearby Mast")
+      expect(result.size).to eq(1)
+      expect(result.first).to include(kind: "antenna", name: "Nearby Mast")
     end
 
-    it "returns nil when nothing is within range" do
+    it "returns multiple sites within range, nearest first, limited to MAX_CANDIDATES" do
+      RadiocommsSite.create!(acma_site_id: 1, name: "Closer Mast", latitude: -33.8705, longitude: 151.2105)
+      RadiocommsSite.create!(acma_site_id: 2, name: "Farther Mast", latitude: -33.8720, longitude: 151.2120)
+
+      result = described_class.call(lat: -33.8700, lng: 151.2100)
+
+      expect(result.map { |c| c[:name] }).to eq([ "Closer Mast", "Farther Mast" ])
+    end
+
+    it "returns an empty array when nothing is within range" do
       RadiocommsSite.create!(acma_site_id: 1, name: "Distant Mast", latitude: -33.95, longitude: 151.30)
 
       result = described_class.call(lat: -33.8700, lng: 151.2100)
 
-      expect(result).to be_nil
+      expect(result).to eq([])
     end
 
-    it "returns nil when no sites exist" do
-      expect(described_class.call(lat: -33.8700, lng: 151.2100)).to be_nil
+    it "returns an empty array when no sites exist" do
+      expect(described_class.call(lat: -33.8700, lng: 151.2100)).to eq([])
     end
 
     it "includes the tallest registered devices, with antenna and licensee details" do
@@ -34,7 +44,7 @@ RSpec.describe SpotterAdapters::AntennaAdapter do
       )
       RadiocommsDevice.create!(acma_sdd_id: 2, acma_site_id: 1, height: 10)
 
-      result = described_class.call(lat: -33.8700, lng: 151.2100)
+      result = described_class.call(lat: -33.8700, lng: 151.2100).first
 
       expect(result[:devices].first).to eq(
         service: "Broadcasting",
@@ -53,7 +63,7 @@ RSpec.describe SpotterAdapters::AntennaAdapter do
       RadiocommsSite.create!(acma_site_id: 1, name: "Nearby Mast", latitude: -33.8710, longitude: 151.2110)
       RadiocommsDevice.create!(acma_sdd_id: 1, acma_site_id: 1, eirp: 1521, eirp_unit: "W")
 
-      result = described_class.call(lat: -33.8700, lng: 151.2100)
+      result = described_class.call(lat: -33.8700, lng: 151.2100).first
 
       expect(result[:devices].first[:power]).to eq("1521.0W EIRP")
     end
@@ -61,7 +71,7 @@ RSpec.describe SpotterAdapters::AntennaAdapter do
     it "returns an empty devices list when the site has no registered devices" do
       RadiocommsSite.create!(acma_site_id: 1, name: "Nearby Mast", latitude: -33.8710, longitude: 151.2110)
 
-      result = described_class.call(lat: -33.8700, lng: 151.2100)
+      result = described_class.call(lat: -33.8700, lng: 151.2100).first
 
       expect(result[:devices]).to eq([])
     end

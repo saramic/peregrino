@@ -58,16 +58,32 @@ class JourneyController < ApplicationController
     render json: { error: e.message }, status: :bad_request
   end
 
-  # "What's that?" — identifies the nearest ship, aircraft or radio antenna
-  # of the requested kind and narrates it, independent of the ambient place
-  # narration above.
+  # "What's that?" — finds nearby ships, aircraft or radio antennas of the
+  # requested kind, independent of the ambient place narration above.
+  # Candidates are returned unnarrated; narration is fetched on demand
+  # (see #narrate_spot) only for the one the traveller chooses to hear.
   def spot
     lat  = params.require(:lat).to_f
     lng  = params.require(:lng).to_f
     kind = params.require(:kind)
     result = SpotterService.call(lat:, lng:, kind:)
     if result
-      render json: result
+      render json: { candidates: result }
+    else
+      render json: { error: "unavailable" }, status: :service_unavailable
+    end
+  rescue ActionController::ParameterMissing => e
+    render json: { error: e.message }, status: :bad_request
+  end
+
+  # Narrates a single candidate previously returned by #spot, once the
+  # traveller actually wants to hear it (kept separate so browsing the list
+  # doesn't pay for an LLM call per candidate).
+  def narrate_spot
+    candidate = params.require(:candidate).permit!.to_h.deep_symbolize_keys
+    summary = SpotterAdapters::NarratorAdapter.call(candidate:)
+    if summary
+      render json: { summary: }
     else
       render json: { error: "unavailable" }, status: :service_unavailable
     end

@@ -1,3 +1,83 @@
-<div data-testid="queue-placeholder" class="mt-6 w-full max-w-xs text-center text-sm text-muted">
-  <p>Queue — coming soon.</p>
+<div data-testid="queue-placeholder"
+     data-controller="queue"
+     data-action="shelf:open@window->queue#closeOnOtherShelfOpen">
+
+  <%# ── Tab ────────────────────────────────────────────────────────────────── %>
+  <%= render FolderTabComponent.new(
+        index: 2,
+        label: "Queue",
+        color: "#656668",
+        data: { queue_target: "tab", action: "queue#toggleShelf", testid: "queue-shelf-trigger", active: "false" },
+        aria: { label: "Playback queue" }
+      ) do |c| %>
+    <% c.with_icon do %>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 6h12M4 10h12M4 14h7"/>
+      </svg>
+    <% end %>
+  <% end %>
+
+  <%# ── Backdrop ───────────────────────────────────────────────────────────── %>
+  <div data-queue-target="overlay"
+       data-action="click->queue#closeShelf"
+       class="<%= shelf_open? ? '' : 'hidden' %> fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity">
+  </div>
+
+  <%# ── Shelf ─ slides in from the right ─────────────────────────────────────── %>
+  <div data-queue-target="shelf"
+       class="shelf-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-xs flex-col bg-raised shadow-2xl transition-transform duration-300 <%= shelf_open? ? 'translate-x-0' : 'translate-x-full' %>">
+
+    <div class="flex shrink-0 items-center justify-between border-b border-muted/20 px-4 py-3">
+      <h2 class="text-sm font-semibold text-prose">Playback queue</h2>
+      <button data-action="queue#closeShelf"
+              class="text-muted transition-colors hover:text-prose" aria-label="Close">
+        ✕
+      </button>
+    </div>
+
+    <div class="shrink-0 border-b border-muted/10 px-4 py-3">
+      <button data-action="queue#play" data-queue-target="playButton" data-testid="queue-play-button"
+              class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-canvas transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
+        Play queue
+      </button>
+      <div data-queue-target="nowPlaying" data-testid="queue-now-playing"
+           class="hidden mt-3 flex items-center justify-between gap-2 text-xs">
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-5">
+      <div>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Up next</p>
+        <div data-queue-target="pendingList" data-testid="queue-pending-list" class="flex flex-col gap-2">
+          <% preview_pending.each do |item| %>
+            <div data-testid="queue-pending-item" class="rounded-lg border border-muted/20 px-3 py-2 text-left">
+              <p class="text-xs font-semibold uppercase tracking-wide text-brand"><%= item[:kind_label] %></p>
+              <p class="text-sm text-prose"><%= item[:name] %></p>
+            </div>
+          <% end %>
+        </div>
+        <p data-queue-target="pendingEmpty" data-testid="queue-pending-empty"
+           class="<%= 'hidden ' unless preview_pending.empty? %>text-xs text-muted">
+          Nothing queued yet — spot something to add it here.
+        </p>
+      </div>
+
+      <div>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">History</p>
+        <div data-queue-target="historyList" data-testid="queue-history-list" class="flex flex-col gap-2">
+          <% preview_history.each do |item| %>
+            <div data-testid="queue-history-item" class="rounded-lg border border-muted/10 px-3 py-2 text-left opacity-80">
+              <p class="text-xs font-semibold uppercase tracking-wide text-muted"><%= item[:kind_label] %></p>
+              <p class="text-sm text-prose"><%= item[:name] %></p>
+              <p class="mt-1 text-xs text-muted"><%= item[:summary] %></p>
+            </div>
+          <% end %>
+        </div>
+        <p data-queue-target="historyEmpty" data-testid="queue-history-empty"
+           class="<%= 'hidden ' unless preview_history.empty? %>text-xs text-muted">
+          Nothing played yet this session.
+        </p>
+      </div>
+    </div>
+  </div>
 </div>

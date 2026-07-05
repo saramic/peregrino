@@ -21,12 +21,6 @@ class SpotterService
     adapter = ADAPTERS[@kind]
     return nil unless adapter
 
-    candidate = adapter.call(lat: @lat, lng: @lng)
-    return nil unless candidate
-
-    summary = SpotterAdapters::NarratorAdapter.call(candidate:)
-    return nil unless summary
-
-    candidate.merge(summary:)
+    adapter.call(lat: @lat, lng: @lng)
   end
 end

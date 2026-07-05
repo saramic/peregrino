@@ -20,6 +20,11 @@ class SpotComponent < ViewComponent::Base
     @preview_state = preview_state.to_sym
   end
 
+  PREVIEW_CANDIDATES = [
+    { kind: "ship", kind_label: "Ship", name: "PILOT 18", distance: "1.4km away" },
+    { kind: "ship", kind_label: "Ship", name: "MV HORIZON", distance: "2.1km away" }
+  ].freeze
+
   def kinds = KIND_LABELS.keys
 
   def shelf_open?   = @preview_state != :closed
@@ -28,8 +33,5 @@ class SpotComponent < ViewComponent::Base
   def empty_shown?  = @preview_state == :empty
   def error_shown?  = @preview_state == :error
 
-  def preview_kind_label = KIND_LABELS.fetch("ship")
-  def preview_name       = "PILOT 18"
-  def preview_distance   = "1.4km away"
-  def preview_summary    = "That's a harbour pilot boat, guiding larger ships safely in and out of port."
+  def preview_candidates = PREVIEW_CANDIDATES
 end

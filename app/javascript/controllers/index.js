@@ -2,25 +2,28 @@
 // Run that command whenever you add a new controller or create them with
 // ./bin/rails generate stimulus controllerName
 
-import { application } from "./application"
+import { application } from "./application";
 
-import AboutController from "./about_controller"
-application.register("about", AboutController)
+import AboutController from "./about_controller";
+application.register("about", AboutController);
 
-import ActionButtonController from "./action_button_controller"
-application.register("action-button", ActionButtonController)
+import ActionButtonController from "./action_button_controller";
+application.register("action-button", ActionButtonController);
 
-import DevLocationPickerController from "./dev_location_picker_controller"
-application.register("dev-location-picker", DevLocationPickerController)
+import DevLocationPickerController from "./dev_location_picker_controller";
+application.register("dev-location-picker", DevLocationPickerController);
 
-import HelloController from "./hello_controller"
-application.register("hello", HelloController)
+import HelloController from "./hello_controller";
+application.register("hello", HelloController);
 
-import JourneyController from "./journey_controller"
-application.register("journey", JourneyController)
+import JourneyController from "./journey_controller";
+application.register("journey", JourneyController);
 
-import OverviewController from "./overview_controller"
-application.register("overview", OverviewController)
+import OverviewController from "./overview_controller";
+application.register("overview", OverviewController);
 
-import SpotController from "./spot_controller"
-application.register("spot", SpotController)
+import QueueController from "./queue_controller";
+application.register("queue", QueueController);
+
+import SpotController from "./spot_controller";
+application.register("spot", SpotController);

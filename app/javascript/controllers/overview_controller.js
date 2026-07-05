@@ -1,10 +1,12 @@
 import { Controller } from "@hotwired/stimulus";
 
+import { createPlaybackStore } from "../lib/playback_store";
+import { collapseRow, markQueued } from "../lib/queue_row_animations";
+
 const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
 const OUTPUT_MODE_KEY = "peregrino:outputMode";
 const INTEREST_KEY = "peregrino:travellerInterests";
 const SNIPPET_KEY = "peregrino:snippetMode";
-const PREFERRED_VOICE_NAMES = ["Catherine", "Google English (Australia)"];
 // Sampled from apaiser's "Colours of Australia" stone swatch chart — same
 // palette as InterestPickerComponent::PALETTE. Cycled decoratively across
 // topic chips, not tied to any particular interest.
@@ -20,7 +22,9 @@ const TOPIC_PALETTE = [
 // The Overview page's content — drives the location→locality→narrate fetch
 // chain and reports progress to the shared header (falcon target) via
 // window events, since the header is owned by journey_controller and
-// persists across pages that this controller isn't mounted on.
+// persists across pages that this controller isn't mounted on. Narration
+// (ambient or a queued topic) is spoken by the playback queue, same as
+// spotted items — see queue_controller.js.
 export default class extends Controller {
   static targets = [
     "locationIcon",
@@ -37,17 +41,33 @@ export default class extends Controller {
   #lng = null;
   #place = null;
   #lastNarrative = null;
-  #voices = [];
   #interests = new Set();
   #snippets = false;
+  #onAmbientNarrated;
 
   connect() {
     this.#textMode = localStorage.getItem(OUTPUT_MODE_KEY) === "text";
-    this.#loadVoices();
     this.#interests = new Set(this.#loadValidInterests());
     this.#snippets = localStorage.getItem(SNIPPET_KEY) === "true";
 
+    // A topic queued via queueTopicNext/queueTopicEnd is narrated lazily by
+    // the playback queue once it's actually about to play — this is how we
+    // find out what it said and what topics follow it.
+    this.#onAmbientNarrated = (event) =>
+      this.#handleAmbientNarrated(event.detail);
+    window.addEventListener(
+      "playback-queue:ambient-narrated",
+      this.#onAmbientNarrated,
+    );
+
     this.requestLocation();
+  }
+
+  disconnect() {
+    window.removeEventListener(
+      "playback-queue:ambient-narrated",
+      this.#onAmbientNarrated,
+    );
   }
 
   onOutputModeChange(event) {
@@ -59,17 +79,6 @@ export default class extends Controller {
     } else if (!this.#textMode) {
       this.narrativeTextTarget.classList.add("hidden");
     }
-  }
-
-  #loadVoices() {
-    const synth = window.speechSynthesis;
-    if (!synth || typeof synth.getVoices !== "function") return;
-    // Safari loads voices asynchronously — getVoices() returns [] until
-    // voiceschanged fires, so cache the list once it's ready.
-    this.#voices = synth.getVoices();
-    synth.addEventListener?.("voiceschanged", () => {
-      this.#voices = synth.getVoices();
-    });
   }
 
   requestLocation() {
@@ -99,7 +108,7 @@ export default class extends Controller {
   }
 
   selectTopic(event) {
-    this.#askAbout(event.currentTarget.dataset.topic);
+    this.#askAbout(event.currentTarget.closest("[data-topic]").dataset.topic);
   }
 
   // "What's that?" — a free-text version of selectTopic, for anything
@@ -131,6 +140,48 @@ export default class extends Controller {
       topic,
       this.#lastNarrative,
     );
+  }
+
+  async queueTopicNext(event) {
+    await this.#queueTopic(event, "next");
+  }
+
+  async queueTopicEnd(event) {
+    await this.#queueTopic(event, "end");
+  }
+
+  dismissTopic(event) {
+    collapseRow(event.currentTarget.closest("[data-topic]"));
+  }
+
+  // Queues the topic without narrating it — the queue fetches the actual
+  // story lazily, right before it plays it (see #handleAmbientNarrated).
+  async #queueTopic(event, edge) {
+    const row = event.currentTarget.closest("[data-topic]");
+    const candidate = {
+      lat: this.#lat,
+      lng: this.#lng,
+      place: this.#place,
+      topic: row.dataset.topic,
+      interests: Array.from(this.#interests).join(""),
+    };
+    const store = createPlaybackStore();
+    const opts = { type: "ambient" };
+    await (edge === "next"
+      ? store.enqueueNext(candidate, opts)
+      : store.enqueueEnd(candidate, opts));
+    window.dispatchEvent(new CustomEvent("playback-queue:changed"));
+    markQueued(row);
+  }
+
+  #handleAmbientNarrated({ place, topic, summary, nextTopics }) {
+    if (place) this.#place = place;
+    if (summary) this.#lastNarrative = summary;
+    if (topic) {
+      this.topicDetailTarget.textContent = topic;
+      this.topicDetailTarget.classList.remove("hidden");
+    }
+    this.#renderTopicButtons(nextTopics || []);
   }
 
   async #tryIpGeolocation() {
@@ -219,7 +270,7 @@ export default class extends Controller {
 
       if (data.summary) {
         this.#lastNarrative = data.summary;
-        this.#speak(data.summary);
+        this.#speak(data.summary, { place, topic });
       } else {
         this.#showNarrativeFallback(
           `No story found near ${data.place || "your location"} — try a topic or keep moving.`,
@@ -241,36 +292,24 @@ export default class extends Controller {
     return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(id));
   }
 
-  #speak(text) {
+  #speak(text, { place, topic } = {}) {
+    this.element.dataset.pendingNarrative = text;
+
     if (this.#textMode) {
       this.narrativeTextTarget.textContent = text;
       this.narrativeTextTarget.classList.remove("hidden");
       return;
     }
 
-    try {
-      const utterance = new SpeechSynthesisUtterance(text);
-      const voice = this.#pickVoice();
-      if (voice) utterance.voice = voice;
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.volume = 1.0;
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      // SpeechSynthesis unavailable in this environment
-    }
+    // Ambient narration is spoken by the playback queue, same as spotted
+    // items, so this page and "What's that?" share one TTS owner.
+    this.#enqueueNarration({ place, topic }, text);
   }
 
-  #pickVoice() {
-    const live = window.speechSynthesis.getVoices();
-    const voices = live.length ? live : this.#voices;
-    return (
-      PREFERRED_VOICE_NAMES.map((name) =>
-        voices.find((v) => v.name === name),
-      ).find(Boolean) ??
-      voices.find((v) => v.lang === "en-AU") ??
-      null
-    );
+  async #enqueueNarration(candidate, summary) {
+    const store = createPlaybackStore();
+    await store.enqueueNext(candidate, { type: "ambient", summary });
+    window.dispatchEvent(new CustomEvent("playback-queue:play"));
   }
 
   #showNarrativeFallback(message) {
@@ -287,18 +326,65 @@ export default class extends Controller {
       return;
     }
     topics.forEach((topic, index) => {
-      const btn = document.createElement("button");
-      btn.textContent = topic;
-      btn.dataset.topic = topic;
-      btn.dataset.action = "overview#selectTopic";
-      btn.className =
-        "rounded-full border px-3 py-1 text-xs text-muted transition-colors hover:border-brand hover:text-brand [border-color:var(--chip-border)] [background-color:var(--chip-bg)]";
-      const color = TOPIC_PALETTE[index % TOPIC_PALETTE.length];
-      btn.style.setProperty("--chip-border", `${color}66`);
-      btn.style.setProperty("--chip-bg", `${color}1f`);
-      container.appendChild(btn);
+      container.appendChild(this.#buildTopicRow(topic, index));
     });
     container.classList.remove("hidden");
+  }
+
+  #buildTopicRow(topic, index) {
+    const row = document.createElement("div");
+    row.dataset.topic = topic;
+    row.className =
+      "flex items-center gap-1.5 rounded-full border pl-3 pr-1.5 py-1 text-xs text-muted transition-[opacity,transform] duration-300 [border-color:var(--chip-border)] [background-color:var(--chip-bg)]";
+    const color = TOPIC_PALETTE[index % TOPIC_PALETTE.length];
+    row.style.setProperty("--chip-border", `${color}66`);
+    row.style.setProperty("--chip-bg", `${color}1f`);
+
+    const label = document.createElement("button");
+    label.type = "button";
+    label.textContent = topic;
+    label.dataset.action = "overview#selectTopic";
+    label.className = "font-semibold transition-colors hover:text-brand";
+
+    const actions = document.createElement("span");
+    actions.dataset.role = "actions";
+    actions.className =
+      "flex items-center gap-1 transition-opacity duration-200";
+    actions.append(
+      this.#buildTopicIconButton(
+        "⏭",
+        "overview#queueTopicNext",
+        "Queue next",
+        "topic-queue-next",
+      ),
+      this.#buildTopicIconButton(
+        "+",
+        "overview#queueTopicEnd",
+        "Queue end",
+        "topic-queue-end",
+      ),
+      this.#buildTopicIconButton(
+        "✕",
+        "overview#dismissTopic",
+        "Not interested",
+        "topic-dismiss",
+      ),
+    );
+
+    row.append(label, actions);
+    return row;
+  }
+
+  #buildTopicIconButton(label, action, ariaLabel, testid) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.action = action;
+    button.dataset.testid = testid;
+    button.setAttribute("aria-label", ariaLabel);
+    button.className =
+      "rounded-full px-1.5 py-0.5 text-muted transition-colors hover:text-brand";
+    button.textContent = label;
+    return button;
   }
 
   #clearTopicButtons() {
