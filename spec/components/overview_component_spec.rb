@@ -29,4 +29,11 @@ RSpec.describe OverviewComponent, type: :component do
     expect(page).to have_css("[data-overview-target='locationIcon'][data-status='done']")
     expect(page).to have_css("[data-overview-target='topicDetail']", text: "Sydney")
   end
+
+  it "renders the What's that? quick-search above the next-topic chips" do
+    render_inline(described_class.new)
+
+    expect(page).to have_css("[data-testid='whats-that-input']")
+    expect(page).to have_css("form[data-overview-target='whatsThatForm'] + [data-overview-target='nextTopicsContainer']")
+  end
 end

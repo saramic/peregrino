@@ -54,6 +54,28 @@
      class="hidden mt-4 w-full max-w-xs rounded-lg border border-muted/20 px-4 py-3 text-sm text-prose leading-relaxed">
 </div>
 
+<%# "What's that?" — a free-text refinement for anything heard in the
+    narration that isn't one of the pre-generated next-topic chips below
+    (e.g. a passing mention of "cheese" or a rail trail). %>
+<form data-overview-target="whatsThatForm"
+      data-action="submit->overview#submitWhatsThat"
+      class="mt-4 w-full max-w-xs">
+  <label for="whats-that-input" class="mb-1 block text-xs text-muted">What's that?</label>
+  <div class="flex gap-2">
+    <input type="text" id="whats-that-input" name="whats-that"
+           data-overview-target="whatsThatInput"
+           data-testid="whats-that-input"
+           placeholder="e.g. cheese, the rail trail…"
+           autocomplete="off"
+           class="min-w-0 flex-1 rounded-lg border border-muted/30 bg-transparent px-3 py-1.5 text-sm text-prose placeholder:text-muted/50 outline-none transition-colors focus:border-brand"/>
+    <button type="submit"
+            data-testid="whats-that-submit"
+            class="shrink-0 rounded-lg border border-muted/50 px-3 py-1.5 text-xs text-muted transition-colors hover:border-brand hover:text-brand">
+      Ask
+    </button>
+  </div>
+</form>
+
 <%# Next topic suggestion chips — rendered by JS after each narration %>
 <div data-overview-target="nextTopicsContainer"
      class="hidden mt-3 w-full max-w-xs flex flex-wrap gap-2">

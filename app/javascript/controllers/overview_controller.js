@@ -29,6 +29,7 @@ export default class extends Controller {
     "topicDetail",
     "narrativeText",
     "nextTopicsContainer",
+    "whatsThatInput",
   ];
 
   #textMode = false;
@@ -103,7 +104,21 @@ export default class extends Controller {
   }
 
   selectTopic(event) {
-    const topic = event.currentTarget.dataset.topic;
+    this.#askAbout(event.currentTarget.dataset.topic);
+  }
+
+  // "What's that?" — a free-text version of selectTopic, for anything
+  // heard in passing that isn't one of the pre-generated next-topic chips.
+  submitWhatsThat(event) {
+    event.preventDefault();
+    const topic = this.whatsThatInputTarget.value.trim();
+    if (!topic || !this.#lat) return;
+
+    this.#askAbout(topic);
+    this.whatsThatInputTarget.value = "";
+  }
+
+  #askAbout(topic) {
     this.#clearTopicButtons();
     this.narrativeTextTarget.classList.add("hidden");
 
