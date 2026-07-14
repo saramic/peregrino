@@ -52,7 +52,7 @@ gem "csv"
 group :test do
   gem "capybara", "~> 3.40"
   gem "rspec-example_steps", "~> 3.1"
-  gem "selenium-webdriver", "~> 4.45"
+  gem "selenium-webdriver", "~> 4.46"
   gem "rubocop-capybara", "~> 3.0"
   gem "site_prism", "~> 6.0"
 end
