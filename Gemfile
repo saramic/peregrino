@@ -40,7 +40,7 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.0"
 
 # Minimal synchronous WebSocket client (no EventMachine) for streaming AIS data [https://github.com/shokai/websocket-client-simple]
 gem "websocket-client-simple"
